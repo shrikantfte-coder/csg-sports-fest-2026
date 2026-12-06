@@ -6,6 +6,8 @@
    A match stores its winner as "a" (team/player 1), "b" (team/player 2) or "draw". */
 window.Fest = (() => {
   const norm = s => String(s ?? "").toLowerCase().replace(/[^\p{L}\p{N}\p{M}]/gu, "").replace(/h/g, "");
+  // Group ids ("A", "H", "1", "SF 1") are compared without the name rules above ("H" must not become "").
+  const gkey = s => String(s ?? "").toLowerCase().replace(/\s+/g, "");
   const isTBD = s => /^(winner of|loser of|1st in|2nd in|3rd in|4th in)\b|^(winner|runner-up|3rd place)\s+(sf\s+)?group\s/i.test(String(s ?? "").trim());
   const PLACES = { "winner": 0, "runner-up": 1, "3rd place": 2 };
   const LISTS = ["tt", "carrom", "chess", "cricketFixtures", "volleyballFixtures", "badminton"];
@@ -50,6 +52,8 @@ window.Fest = (() => {
   // their head-to-head result when exactly two are level; three or more level stay unsettled
   // (row.firm = false), so the organiser types the name in. complete = every match has a winner.
   function rank(matches, participants = [], pts = { w: 1, d: 0, l: 0 }) {
+    // A match marked "No show by both" (and no winner) counts for nobody and doesn't hold the group up.
+    matches = matches.filter(m => hasWinner(m) || !/^no show/i.test(String(m.result || "").trim()));
     const rows = table(matches, participants, pts);
     const complete = matches.length > 0 && matches.every(decided);
     const h2h = (x, y) => {
@@ -92,10 +96,10 @@ window.Fest = (() => {
       };
       const ranks = new Map();   // one table per event + group, worked out once
       const groupRank = (ev, g, depth) => {
-        const k = ev + "|" + norm(g);
+        const k = ev + "|" + gkey(g);
         if (ranks.has(k)) return ranks.get(k) || { rows: [], complete: false };
         ranks.set(k, null);   // guards against a group that refers to itself
-        const ms = raw.filter(r => String(r.event || "") === ev && norm(r.group) === norm(g))
+        const ms = raw.filter(r => String(r.event || "") === ev && gkey(r.group) === gkey(g))
           .map(r => ({ ...r, A: name(r.a, depth + 1, r), B: name(r.b, depth + 1, r) }));
         const t = rank(ms, [], POINTS[key]);
         ranks.set(k, t);
@@ -171,5 +175,5 @@ window.Fest = (() => {
     return [...groups.values()].map(set => matches.filter(m => set.has(norm(m.A)) || set.has(norm(m.B))));
   }
 
-  return { norm, isTBD, decided, hasWinner, resolve, table, rank, pools, POINTS, LISTS, isFinal, isKnockout, stageOf, idOf };
+  return { norm, gkey, isTBD, decided, hasWinner, resolve, table, rank, pools, POINTS, LISTS, isFinal, isKnockout, stageOf, idOf };
 })();

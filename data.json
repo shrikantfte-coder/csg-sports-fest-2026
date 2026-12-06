@@ -2418,7 +2418,8 @@
    "round": "Rd 2",
    "a": "Punith Kumar K",
    "b": "Vijaykumar",
-   "result": "Walkover"
+   "result": "Walkover",
+   "winner": "b"
   },
   {
    "id": "MS32",
@@ -2442,7 +2443,9 @@
    "group": "H",
    "round": "Rd 2",
    "a": "Rakshith Gowda D P",
-   "b": "Kumarswamy H R"
+   "b": "Kumarswamy H R",
+   "winner": "a",
+   "result": "15/4, 15/4"
   },
   {
    "id": "MS42",
@@ -2454,7 +2457,9 @@
    "group": "C",
    "round": "Rd 3",
    "a": "Sadik",
-   "b": "Venkat E"
+   "b": "Venkat E",
+   "winner": "b",
+   "result": "15/12, 15/13, 15/12"
   },
   {
    "id": "MS43",
@@ -2557,7 +2562,8 @@
    "round": "Rd 3",
    "a": "Punith Kumar K",
    "b": "Hanumantha T P",
-   "result": "Walkover"
+   "result": "Walkover",
+   "winner": "b"
   },
   {
    "id": "MS51",
@@ -2570,7 +2576,8 @@
    "round": "Rd 3",
    "a": "Raghupathi",
    "b": "Kumarswamy H R",
-   "result": "Walkover"
+   "result": "Walkover",
+   "winner": "b"
   },
   {
    "id": "MS10",
@@ -2620,7 +2627,9 @@
    "group": "F",
    "round": "Rd 2",
    "a": "Maheshgowda",
-   "b": "Pramodh"
+   "b": "Pramodh",
+   "winner": "b",
+   "result": "15/6, 15/6"
   },
   {
    "id": "MS36",
@@ -2659,7 +2668,9 @@
    "group": "A",
    "round": "Rd 1",
    "a": "Vijaykumar",
-   "b": "Hanumantha T P"
+   "b": "Hanumantha T P",
+   "winner": "b",
+   "result": "15/8, 15/13"
   },
   {
    "id": "MS15",
@@ -2672,7 +2683,8 @@
    "round": "Rd 1",
    "a": "Raghupathi",
    "b": "Rakshith Gowda D P",
-   "result": "Walkover"
+   "result": "Walkover",
+   "winner": "b"
   },
   {
    "id": "MS23",
@@ -2777,7 +2789,8 @@
    "round": "Rd 2",
    "a": "Karthik L",
    "b": "Hanumantha T P",
-   "result": "Walkover"
+   "result": "Walkover",
+   "winner": "b"
   },
   {
    "id": "MS27",
@@ -2893,7 +2906,9 @@
    "group": "B",
    "round": "Rd 2",
    "a": "Diwakar",
-   "b": "Shrihari R"
+   "b": "Shrihari R",
+   "winner": "a",
+   "result": "15/8, 15/10"
   },
   {
    "id": "MS22",
@@ -2905,7 +2920,9 @@
    "group": "B",
    "round": "Rd 2",
    "a": "Manjesh Kumar K",
-   "b": "Keerthan Chandra M"
+   "b": "Keerthan Chandra M",
+   "winner": "b",
+   "result": "15/8, 15/6"
   },
   {
    "id": "MS35",
@@ -2930,7 +2947,8 @@
    "round": "Rd 3",
    "a": "Karthik L",
    "b": "Vijaykumar",
-   "result": "Walkover"
+   "result": "Walkover",
+   "winner": "b"
   },
   {
    "id": "MS50",
@@ -2954,7 +2972,9 @@
    "group": "H",
    "round": "Rd 3",
    "a": "Rakshith Gowda D P",
-   "b": "Santhosh P"
+   "b": "Santhosh P",
+   "winner": "a",
+   "result": "15/5, 15/4"
   },
   {
    "id": "MS12",
@@ -2991,7 +3011,8 @@
    "round": "Rd 2",
    "a": "Raghupathi",
    "b": "Santhosh P",
-   "result": "Walkover"
+   "result": "Walkover",
+   "winner": "b"
   },
   {
    "id": "MS41",
@@ -3016,7 +3037,9 @@
    "group": "E",
    "round": "Rd 3",
    "a": "Shrikant Bhajantri",
-   "b": "P Narendra Choudry"
+   "b": "P Narendra Choudry",
+   "winner": "a",
+   "result": "15/14, 15/1"
   },
   {
    "id": "MS46",
@@ -3040,7 +3063,9 @@
    "group": "I",
    "round": "Rd 3",
    "a": "Chethan Kumar S",
-   "b": "Rohankumar"
+   "b": "Rohankumar",
+   "winner": "a",
+   "result": "15/5, 15/4"
   },
   {
    "id": "MS49",
@@ -3662,7 +3687,9 @@
    "group": "B",
    "round": "Rd 3",
    "a": "Shruthi Kashyap",
-   "b": "Suchitra V"
+   "b": "Suchitra V",
+   "winner": "b",
+   "result": "Walkover"
   },
   {
    "id": "WS01",
@@ -3686,7 +3713,9 @@
    "group": "A",
    "round": "Rd 1",
    "a": "Sneha",
-   "b": "Aishwaryalaxmi"
+   "b": "Aishwaryalaxmi",
+   "winner": "b",
+   "result": "15/6, 15/8"
   },
   {
    "id": "WS04",
@@ -3724,7 +3753,9 @@
    "group": "A",
    "round": "Rd 3",
    "a": "Teju G H",
-   "b": "Nischitha N"
+   "b": "Nischitha N",
+   "winner": "b",
+   "result": "15/8, 15/6"
   },
   {
    "id": "WS12",
@@ -3786,7 +3817,9 @@
    "group": "B",
    "round": "Rd 4",
    "a": "Nishkala D",
-   "b": "Prathiba"
+   "b": "Prathiba",
+   "winner": "b",
+   "result": "15/8, 15/5"
   },
   {
    "id": "WS10",
@@ -3798,7 +3831,9 @@
    "group": "B",
    "round": "Rd 2",
    "a": "Prathiba",
-   "b": "Suchitra V"
+   "b": "Suchitra V",
+   "winner": "b",
+   "result": "15/5, 15/5"
   },
   {
    "id": "WS24",
@@ -3885,6 +3920,6 @@
    "b": "Winner SF Group 2"
   }
  ],
- "updated": "2026-11-27T06:01:19.000Z",
+ "updated": "2026-12-06T08:09:50.000Z",
  "festDates": "23 Nov – 12 Dec 2026"
 }
