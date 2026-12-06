@@ -64,6 +64,16 @@ main{padding-block:20px 40px;display:grid;gap:20px}
 .chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-weight:600;font-size:.88rem;cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .chip small{font-weight:700;margin-left:4px;opacity:.8}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.sbox{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:6px;align-content:start}
+.sbox h3{margin:0;font-size:1rem}.sbox h3 small{color:var(--muted);font-weight:500;margin-left:6px}
+.sbox table{border-collapse:collapse;width:100%;font-size:.92rem}.sbox th,.sbox td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
+.sbox th{color:var(--muted);font-size:.75rem;text-transform:uppercase}.sbox td.n{text-align:center}.sbox th.n{text-align:center}
+.sbox tr.q td{font-weight:700;color:#1c7f47}.sbox .sm{color:var(--muted);font-size:.82rem}
+.ko{display:grid;gap:6px}.ko div{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;border-bottom:1px dashed var(--line);padding:4px 0}
+.ko .w{font-weight:800;color:#1c7f47}.ko .t{color:var(--muted);font-style:italic}.ko .id{color:var(--muted);font-size:.8rem;min-width:110px}
+.champline{background:#fff4d6;color:#6b4a00;border:1px solid #e8c35a;border-radius:12px;padding:8px 12px;font-weight:700}
+.prog{display:flex;flex-wrap:wrap;gap:8px}.prog span{background:var(--sunk);border-radius:999px;padding:4px 10px;font-size:.85rem;font-weight:600}
 .wlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
 .wcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:10px;align-content:start}
 .wcard.done{border-color:var(--ok)}
@@ -76,6 +86,10 @@ main{padding-block:20px 40px;display:grid;gap:20px}
 .pick.on{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
 .pick:disabled{cursor:not-allowed;opacity:.55}
 .pick.draw{min-height:40px;padding:6px}
+.games{display:grid;grid-template-columns:auto repeat(3,1fr);gap:4px 6px;align-items:center;font-size:.85rem}
+.games .who{color:var(--muted);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.games .gh{color:var(--muted);font-size:.72rem;text-align:center;text-transform:uppercase}
+.games input{width:100%;min-width:0;text-align:center;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:6px 2px;font-weight:700;font-size:1rem}
 .score{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:8px 10px}
 .hint{margin:0;font-size:.85rem;color:var(--warn)}
 .pubbar{position:sticky;bottom:0;z-index:4;background:var(--surface);border-top:1px solid var(--line);padding-top:10px;padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}
@@ -181,6 +195,7 @@ details summary{cursor:pointer}
       <nav class="tabs" role="tablist">
         <button class="tab" role="tab" data-tab="winners">Update winners</button>
         <button class="tab" role="tab" data-tab="fixtures">Fixtures</button>
+        <button class="tab" role="tab" data-tab="standings">Standings</button>
         <button class="tab" role="tab" data-tab="teams">Players &amp; teams</button>
         <button class="tab" role="tab" data-tab="qr">QR codes &amp; links</button>
         <button class="tab" role="tab" data-tab="publish">Publish</button>
@@ -242,6 +257,33 @@ const rep = (k,v) => (k==="winner"||k==="result") && v==="" ? undefined : v;
 const ser = x => JSON.stringify(x ?? null, rep);
 
 let D = null, ORIGINAL = "", SHA = null, SESSION = null;
+/* Badminton filters, shared by Update winners and Fixtures: search text, event, stage, group, round. */
+let BF = {q:"", event:"", stage:"", group:"", round:""};
+const bGroupName = g => { g = String(g||"").trim(); return !g ? "" : /^sf/i.test(g) ? `SF Group ${g.replace(/^sf\s*/i,"")}` : /^\d+$/.test(g) ? `Round 2 Group ${g}` : `Group ${g}`; };
+const bGroupOrder = g => (/^sf/i.test(g) ? 2 : /^\d+$/.test(g) ? 1 : 0);
+function bfApply(rows, ignore){
+  const q = BF.q.trim().toLowerCase().replace(/\s+/g," ");
+  return rows.filter(r => (ignore==="event" || !BF.event || r.event===BF.event) && (ignore==="stage" || !BF.stage || (r.stage||"League")===BF.stage)
+    && (ignore==="group" || !BF.group || String(r.group||"")===BF.group) && (ignore==="round" || !BF.round || String(r.round||"")===BF.round)
+    && (!q || [r.id, r.a, r.b, r.A, r.B, r.event, TT_EVENTS[r.event], r.stage, bGroupName(r.group), r.round, r.time, r.court?`court ${r.court}`:"", r.result]
+      .filter(Boolean).join(" | ").toLowerCase().replace(/\s+/g," ").includes(q)));
+}
+function bfBar(rows){
+  const opts = (key, label, vals, show=v=>v) => {
+    const have = new Set(bfApply(rows, key).map(r => String(key==="stage" ? (r.stage||"League") : r[key]||"")));
+    return `<select class="btn bf" data-bf="${key}" aria-label="${label}"><option value="">${label}: all</option>${vals.filter(v=>v && (have.has(v) || v===BF[key])).map(v=>`<option value="${esc(v)}" ${v===BF[key]?"selected":""}>${esc(show(v))}</option>`).join("")}</select>`;
+  };
+  const uniq = k => [...new Set(rows.map(r => String(k==="stage" ? (r.stage||"League") : r[k]||"")))];
+  const STAGES = ["League","Round 2","SF Group","Quarter-final","Semi-final","Final"];
+  const any = BF.q || BF.event || BF.stage || BF.group || BF.round;
+  return `<div class="row bfbar">
+    <input id="bq" class="btn" style="font-weight:400;min-width:240px;flex:1" placeholder="Search player, pair, group or match no." value="${esc(BF.q)}" aria-label="Search badminton matches">
+    ${opts("event","Event",["MS","WS","MD","WD"],v=>TT_EVENTS[v]||v)}
+    ${opts("stage","Level",uniq("stage").sort((a,b)=>(STAGES.indexOf(a)+99)%99-(STAGES.indexOf(b)+99)%99))}
+    ${opts("group","Group",uniq("group").sort((a,b)=>bGroupOrder(a)-bGroupOrder(b)||a.localeCompare(b,undefined,{numeric:true})),bGroupName)}
+    ${opts("round","Round",uniq("round").sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})))}
+    ${any?`<button class="btn small" id="bfClear" type="button">Clear filters</button>`:""}</div>`;
+}
 let tab = "winners", fixSport = "tt", teamSport = "cricket", filterText = "", winSport = null, winView = null;
 let nameSport = "cricketFixtures", nameFilter = "", nameMsg = null;   // Players & teams tab: sport, search text, note shown after a rename
 let justSaved = {};   // sport list -> {user, pass} shown once after the admin sets a sport login
@@ -458,8 +500,9 @@ async function publish(statusEl, btn){
     render();
     const conflicts = m.conflicts.filter(c => !keys || [...keys].some(k => c.startsWith(sportOf(k)?.name||k)));
     const msg = conflicts.length ? `Published. Someone else also changed ${conflicts.join(", ")}; your version was kept there.` : "Published. The site shows it within about 2 minutes.";
-    if(tab==="publish"){ const s = $("#pubStatus"); s.className = "status ok"; s.textContent = msg; }
-    else { $("#pubbar").hidden = false; $("#pubbarText").textContent = ""; $("#publishNow").hidden = true; const s = $("#pubbarStatus"); s.className = "status ok"; s.textContent = msg;
+    const see = myLists().includes("badminton") && tab!=="standings" ? ` <button class="linkbtn" data-tab="standings">See standings</button>` : "";
+    if(tab==="publish"){ const s = $("#pubStatus"); s.className = "status ok"; s.innerHTML = esc(msg) + see; }
+    else { $("#pubbar").hidden = false; $("#pubbarText").textContent = ""; $("#publishNow").hidden = true; const s = $("#pubbarStatus"); s.className = "status ok"; s.innerHTML = esc(msg) + see;
       setTimeout(()=>{ $("#publishNow").hidden = false; s.textContent = ""; markDirty(); }, 5000); }
   }catch(e){ say("bad", ghError(e, shared)); }
   if(btn) btn.disabled = false;
@@ -485,17 +528,20 @@ function viewWinners(){
   if(!winView || (winView!=="pending" && winView!=="all" && !dates.includes(winView))){
     winView = dates.includes(todayISO) ? todayISO : pending.length ? "pending" : (dates.find(d=>d>todayISO) || "all");
   }
-  const shown = winView==="pending" ? pending : winView==="all" ? rows : rows.filter(r=>r.date===winView);
+  let shown = winView==="pending" ? pending : winView==="all" ? rows : rows.filter(r=>r.date===winView);
+  const bdm = winSport==="badminton", before = shown.length;
+  if(bdm) shown = bfApply(shown);
   if(winSport==="badminton") shown.sort((x,y)=>(x.date||"").localeCompare(y.date||"") || toMin(x.time)-toMin(y.time) || (+x.court||0)-(+y.court||0));
   const sel = sports.length>1 ? `<label class="muted" for="winSport">Sport</label><select id="winSport" class="btn">${sports.map(s=>{ const n = real(s.list).filter(needs).length; return `<option value="${s.list}" ${s.list===winSport?"selected":""}>${s.name}${n?` (${n} waiting)`:""}</option>`; }).join("")}</select>` : `<span class="muted">${esc(sports[0].name)}</span>`;
   const chips = [`<button class="chip" data-wv="pending" aria-pressed="${winView==="pending"}">Needs result<small>${pending.length}</small></button>`,
     ...dates.map(d=>`<button class="chip" data-wv="${d}" aria-pressed="${winView===d}">${d===todayISO?"Today":fmtDay(d)}</button>`),
     `<button class="chip" data-wv="all" aria-pressed="${winView==="all"}">All</button>`].join("");
-  const empty = !rows.length ? "No fixtures for this sport yet. Add them under Fixtures." : winView==="pending" ? "Nothing waiting. Every match played so far has a winner." : "No matches here.";
+  const empty = !rows.length ? "No fixtures for this sport yet. Add them under Fixtures." : bdm && before && !shown.length ? "No matches fit these filters. Try clearing them." : winView==="pending" ? "Nothing waiting. Every match played so far has a winner." : "No matches here.";
   return `<div class="panel">${banner()}
     <div class="row"><h2>Update winners</h2><span class="grow"></span>${sel}</div>
     <p class="muted" style="margin:0">Tap the winner of each match. Tap it again to undo. Later rounds fill in by themselves, so “Winner of M01” turns into the team name. Nothing goes live until you press <b>Publish now</b>.</p>
     <div class="chips">${chips}</div>
+    ${bdm ? bfBar(rows) + `<p class="muted" style="margin:0">Showing ${shown.length} of ${before} matches</p>` : ""}
     ${shown.length ? `<div class="wlist">${shown.map(r=>winCard(winSport,r)).join("")}</div>` : `<p class="note" style="margin:0">${empty}</p>`}
   </div>`;
 }
@@ -511,13 +557,82 @@ function winCard(list, r){
   const btn = side => { const on = r.winner===side; return `<button class="pick${on?" on":""}" type="button" data-win="${side}" data-i="${r.idx}" aria-pressed="${on}" ${blocked?"disabled":""}><span>${esc(side==="a"?r.A:r.B)}</span>${on?"<small>Winner</small>":""}</button>`; };
   const draw = S.draw ? `<button class="pick draw${r.winner==="draw"?" on":""}" type="button" data-win="draw" data-i="${r.idx}" aria-pressed="${r.winner==="draw"}" ${blocked?"disabled":""}>${S.draw}</button>` : "";
   const hint = !blocked ? "" : waiting.some(w=>/\bgroup\s+\S+$/i.test(w) && !/^\d|in group/i.test(w))
-    ? `<p class="hint">Fills in when every match in that group has a winner. If players are level on wins, the winner of their match goes higher. If three are level, or a match was not played, type the name under Fixtures.</p>`
+    ? `<p class="hint">Fills in when that group finishes. If it ends in a tie, type the name under Fixtures.</p>`
     : waiting.some(w=>/round\s*robin/i.test(w))
     ? `<p class="hint">Fills in when every round robin match has a winner. If teams are level on points, type the two names under Fixtures.</p>`
     : `<p class="hint">Waiting for ${esc(waiting.join(" and "))}. Set that result first.</p>`;
   return `<div class="wcard${done?" done":""}"><div class="wmeta">${meta}${done?'<span class="saved">✓ Winner set</span>':""}</div>
     <div class="picks">${btn("a")}<span class="vs">vs</span>${btn("b")}</div>${draw}
-    <input class="score" data-score="${r.idx}" value="${esc(r.result||"")}" placeholder="Score or note (optional)" aria-label="Score or note for match ${esc(id)}">${hint}</div>`;
+    ${list==="badminton" && !blocked ? gameBoxes(r, id) : ""}
+    <input class="score" data-score="${r.idx}" value="${esc(r.result||"")}" placeholder="${list==="badminton"?"Or type a note, e.g. Walkover":"Score or note (optional)"}" aria-label="Score or note for match ${esc(id)}">${hint}</div>`;
+}
+/* Standings: where each badminton event stands, worked out from the winners on this page
+   (including changes not yet published). */
+let stEvent = "";
+function viewStandings(){
+  if(!myLists().includes("badminton")) return `<div class="panel"><h2>Standings</h2><p class="muted" style="margin:0">Standings are shown here for badminton.</p></div>`;
+  const R = Fest.resolve(D), rows = R.lists.badminton;
+  const evs = ["MS","WS","MD","WD"].filter(k=>rows.some(r=>r.event===k));
+  if(!evs.includes(stEvent)) stEvent = evs[0] || "";
+  if(!stEvent) return `<div class="panel"><h2>Standings</h2><p class="note" style="margin:0">No badminton fixtures yet.</p></div>`;
+  const ms = rows.filter(r=>r.event===stEvent);
+  const PL = {"winner":1,"runner-up":2,"3rd place":3};
+  const going = g => Math.max(0, ...ms.flatMap(r=>[r.a,r.b]).map(n=>{ const m=/^(winner|runner-up|3rd place)\s+(sf\s+)?group\s+(\S+)$/i.exec(String(n||"").trim()); return m && Fest.norm((m[2]?"SF ":"")+m[3])===Fest.norm(g) ? PL[m[1].toLowerCase()] : 0; }));
+  const STAGES = ["League","Round 2","SF Group","Quarter-final","Semi-final","Final"];
+  const stages = [...new Set(ms.map(r=>r.stage||"League"))].sort((a,b)=>(STAGES.indexOf(a)+99)%99-(STAGES.indexOf(b)+99)%99);
+  const prog = stages.map(st=>{ const x = ms.filter(r=>(r.stage||"League")===st); return `<span>${esc(st)}: ${x.filter(Fest.decided).length} of ${x.length} played</span>`; }).join("");
+  const champ = R.champions.find(c=>c.key==="badminton" && c.event===stEvent);
+  const side = (r,s) => { const n = s==="a"?r.A:r.B; return Fest.isTBD(n) ? `<span class="t">${esc(n)}</span>` : `<span class="${Fest.decided(r)&&r.winner===s?"w":""}">${esc(n)}${Fest.decided(r)&&r.winner===s?" ✓":""}</span>`; };
+  const groups = [...new Set(ms.map(r=>r.group).filter(Boolean))].sort((a,b)=>bGroupOrder(a)-bGroupOrder(b)||a.localeCompare(b,undefined,{numeric:true}));
+  const box = g => {
+    const gm = ms.filter(r=>r.group===g), names = [...new Set(gm.flatMap(r=>[r.A,r.B]).filter(n=>n&&!Fest.isTBD(n)))];
+    const t = Fest.rank(gm, names, Fest.POINTS.badminton), go = going(g)||1, top = t.rows.slice(0,go).every(r=>r.firm) ? go : 0;
+    const played = gm.filter(Fest.decided).length;
+    const status = !t.rows.length ? "Players fill in when the earlier groups finish"
+      : t.complete && !top ? "Finished, but some players are level on wins. Highlighted players are sure to go through; type the others into the next matches under Fixtures."
+      : t.complete ? "Finished. Highlighted players go through." : `${played} of ${gm.length} played`;
+    const lbl = stEvent.endsWith("D") ? "Pair" : "Player";
+    return `<div class="sbox"><h3>${esc(bGroupName(g))}<small>${/^sf/i.test(g)?"winner plays the final":go===1?"winner goes through":`top ${go} go through`}</small></h3>
+      ${t.rows.length?`<table><thead><tr><th>#</th><th>${lbl}</th><th class="n">P</th><th class="n">W</th><th class="n">L</th></tr></thead><tbody>${t.rows.map((r,i)=>`<tr class="${i<go&&r.firm?"q":""}"><td>${i+1}</td><td>${esc(r.name)}</td><td class="n">${r.p}</td><td class="n">${r.w}</td><td class="n">${r.l}</td></tr>`).join("")}</tbody></table>`:""}
+      <div class="sm">${esc(status)}</div>
+      <div class="ko">${gm.slice().sort((x,y)=>toMin(x.time)-toMin(y.time)).map(r=>`<div><span class="id">${esc(r.id)} · ${esc(r.time)}</span>${side(r,"a")}<span class="sm">v</span>${side(r,"b")}${r.result?`<span class="sm">${esc(r.result)}</span>`:""}</div>`).join("")}</div></div>`;
+  };
+  const sections = stages.map(st=>{
+    const gs = groups.filter(g=>ms.some(r=>r.group===g && (r.stage||"League")===st));
+    const loose = ms.filter(r=>(r.stage||"League")===st && !r.group);
+    if(!gs.length && !loose.length) return "";
+    return `<h3 style="margin:8px 0 0">${esc(st)}</h3>${gs.length?`<div class="sgrid">${gs.map(box).join("")}</div>`:""}
+      ${loose.length?`<div class="sbox"><div class="ko">${loose.map(r=>`<div><span class="id">${esc(r.id)} · ${esc(r.time)}${r.court?" · Court "+esc(r.court):""}</span>${side(r,"a")}<span class="sm">v</span>${side(r,"b")}${r.result?`<span class="sm">${esc(r.result)}</span>`:""}</div>`).join("")}</div></div>`:""}`;
+  }).join("");
+  const chips = evs.map(k=>`<button class="chip" data-stev="${k}" aria-pressed="${k===stEvent}">${TT_EVENTS[k]||k}</button>`).join("");
+  return `<div class="panel">
+    <div class="row"><h2>Standings</h2><span class="grow"></span><span class="muted">Badminton</span></div>
+    <p class="muted" style="margin:0">Where each event stands right now. It uses the winners on this page, so it also shows changes you haven't published yet${isDirty()?" (<b>you have unpublished changes</b>)":""}.</p>
+    <div class="chips">${chips}</div>
+    ${champ?`<div class="champline">🏆 ${esc(TT_EVENTS[stEvent])} champion: ${esc(champ.name)}</div>`:""}
+    <div class="prog">${prog}</div>
+    ${sections}
+  </div>`;
+}
+/* Badminton game scores: up to 3 games, points for player/pair 1 and 2. Saved in the match's
+   score as "21-15, 18-21, 21-19" (player 1's points first). Once one side has won 2 games the
+   winner is set by itself. */
+function parseGames(res){
+  const out = [];
+  String(res||"").split(/[,;]+/).forEach(g => { const m = /^\s*(\d{1,2})\s*[-–/:]\s*(\d{1,2})\s*$/.exec(g); if(m) out.push([m[1], m[2]]); });
+  return out.length && out.length===String(res||"").split(/[,;]+/).filter(x=>x.trim()).length ? out : [];
+}
+function gameBoxes(r, id){
+  const g = parseGames(r.result);
+  const cell = (gi, side) => `<input inputmode="numeric" maxlength="2" data-game="${r.idx}" data-g="${gi}" data-s="${side}" value="${esc(g[gi]?.[side]??"")}" aria-label="Game ${gi+1} points for ${esc(side?r.B:r.A)}">`;
+  return `<div class="games"><span></span><span class="gh">Game 1</span><span class="gh">Game 2</span><span class="gh">Game 3</span>
+    <span class="who">${esc(r.A)}</span>${cell(0,0)}${cell(1,0)}${cell(2,0)}
+    <span class="who">${esc(r.B)}</span>${cell(0,1)}${cell(1,1)}${cell(2,1)}</div>`;
+}
+function readGames(idx){
+  const v = (g,s) => (document.querySelector(`[data-game="${idx}"][data-g="${g}"][data-s="${s}"]`)?.value||"").replace(/\D/g,"");
+  const games = [0,1,2].map(g=>[v(g,0), v(g,1)]).filter(([a,b])=>a!==""&&b!=="");
+  return games;
 }
 function viewQR(){
   const cards = PAGES.map(p => `<div class="qr"><img src="qr/qr-${p.id}.png" alt="QR code for ${esc(p.name)}"><h3>${esc(p.name)}</h3><code>${esc(SITE+p.hash)}</code>
@@ -538,7 +653,8 @@ function viewFixtures(){
   if(!myLists().includes(fixSport)) fixSport = myLists()[0];
   const S = FIX[fixSport], rows = D[fixSport], orig = freshLists(JSON.parse(ORIGINAL))[fixSport] || [];
   const f = filterText.toLowerCase();
-  const body = rows.map((r,i)=>({r,i})).filter(({r})=>!f || Object.values(r).join(" ").toLowerCase().includes(f)).map(({r,i}) =>
+  const keep = fixSport==="badminton" ? new Set(bfApply(rows)) : null;
+  const body = rows.map((r,i)=>({r,i})).filter(({r})=>(!keep || keep.has(r)) && (!f || Object.values(r).join(" ").toLowerCase().includes(f))).map(({r,i}) =>
     `<tr class="${ser(r)!==ser(orig[i])?"changed":""}">${S.cols.map(c=>cell(r,i,c,fixSport)).join("")}<td><button class="btn small danger" data-del="${i}" aria-label="Delete this match">✕</button></td></tr>`).join("");
   const sports = mySports();
   const sel = sports.length>1 ? `<select id="fixSport" class="btn" aria-label="Sport">${sports.map(s=>`<option value="${s.list}" ${s.list===fixSport?"selected":""}>${s.name}</option>`).join("")}</select>` : `<b>${esc(sports[0].name)}</b>`;
@@ -546,6 +662,7 @@ function viewFixtures(){
     <div class="row"><h2>Fixtures</h2></div>
     ${isAdmin()?`<div class="field" style="max-width:360px"><label for="festDatesInput">Fest dates shown at the top of the site</label><input id="festDatesInput" value="${esc(D.festDates||"")}" placeholder="23 Nov – 12 Dec 2026"></div>`:""}
     <div class="row">${sel}<input id="filter" class="btn" style="font-weight:400;min-width:200px" placeholder="Filter rows, e.g. a name or date" value="${esc(filterText)}" aria-label="Filter rows"><span class="muted">${rows.length} ${rows.length===1?"match":"matches"}</span><span class="grow"></span><button class="btn primary" id="addRow">+ Add match</button></div>
+    ${fixSport==="badminton" ? bfBar(rows) : ""}
     <p class="note" style="margin:0">Change dates, times and names here, or add new matches such as knock-outs. To point a match at an earlier result, type <b>Winner of M01</b> (use that match's number) and it fills in by itself. Badminton also understands <b>Winner Group A</b>, <b>Runner-up Group B</b>, <b>3rd Place Group A</b>, <b>Winner Group 1</b> (Round 2) and <b>Winner SF Group 1</b>, within the same event. Winners are easier to set in <b>Update winners</b>.</p>
     <div class="tbl"><table><thead><tr>${S.cols.map(c=>`<th>${c[1]}</th>`).join("")}<th></th></tr></thead><tbody>${body || `<tr><td colspan="${S.cols.length+1}" class="muted" style="padding:16px">No matches yet. Use “Add match” to create the first one.</td></tr>`}</tbody></table></div>
   </div>`;
@@ -712,10 +829,10 @@ function render(){
   if(setTab) setTab.textContent = isAdmin() ? "Login & settings" : "My login";
   document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected", t.dataset.tab===tab));
   const focusId = document.activeElement && document.activeElement.id;
-  $("#main").innerHTML = ({winners:viewWinners, fixtures:viewFixtures, teams:viewTeams, qr:viewQR, publish:viewPublish, settings:viewSettings})[tab]();
+  $("#main").innerHTML = ({winners:viewWinners, fixtures:viewFixtures, standings:viewStandings, teams:viewTeams, qr:viewQR, publish:viewPublish, settings:viewSettings})[tab]();
   $("#who").textContent = SESSION ? `Signed in as ${SESSION.user}${isAdmin()?" (admin)":` · ${mySports().map(s=>s.name).join(", ")}`}` : "";
   markDirty();
-  if(focusId==="filter" || focusId==="nameFilter"){ const f=$("#"+focusId); if(f){ f.focus(); f.setSelectionRange(f.value.length,f.value.length); } }
+  if(focusId==="filter" || focusId==="nameFilter" || focusId==="bq"){ const f=$("#"+focusId); if(f){ f.focus(); f.setSelectionRange(f.value.length,f.value.length); } }
 }
 
 /* ---------- settings actions ---------- */
@@ -800,6 +917,8 @@ document.addEventListener("click", async e => {
     render(); return;
   }
   if(t.dataset.wv){ winView = t.dataset.wv; render(); return; }
+  if(t.dataset.stev){ stEvent = t.dataset.stev; render(); return; }
+  if(t.id==="bfClear"){ BF = {q:"", event:"", stage:"", group:"", round:""}; render(); return; }
   if(t.dataset.copy){ const label = t.textContent; try{ await navigator.clipboard.writeText(t.dataset.copy); t.textContent="Copied"; }catch(_){ t.textContent="Copy failed"; } setTimeout(()=>t.textContent=label,1500); return; }
   if(t.dataset.print==="sheet"){ printSheet(); return; }
   if(t.dataset.poster){ printPoster(t.dataset.poster); return; }
@@ -843,7 +962,14 @@ document.addEventListener("input", e => {
   }
   if(el.id==="nameFilter"){ nameFilter = el.value; nameMsg = null; render(); return; }
   if(el.id==="filter"){ filterText = el.value; render(); return; }
+  if(el.id==="bq"){ BF.q = el.value; render(); return; }
   if(el.id==="festDatesInput" && isAdmin()){ D.festDates = el.value; markDirty(); return; }
+  if(ds.game!==undefined){
+    const row = D[winSport][+ds.game], games = readGames(ds.game);
+    if(games.length) row.result = games.map(([a,b])=>`${+a}-${+b}`).join(", "); else if(parseGames(row.result).length) delete row.result;
+    const box = document.querySelector(`[data-score="${ds.game}"]`); if(box) box.value = row.result||"";
+    markDirty(); return;
+  }
   if(ds.score!==undefined){ const row = D[winSport][+ds.score]; if(el.value.trim()) row.result = el.value; else delete row.result; markDirty(); return; }
   if(ds.i!==undefined && ds.k){ const row = D[fixSport][+ds.i]; if((ds.k==="winner"||ds.k==="result") && !el.value) delete row[ds.k]; else row[ds.k] = el.value; el.closest("tr").classList.add("changed"); markDirty(); return; }
   if(ds.team!==undefined){ D[teamSport][+ds.team].name = el.value; markDirty(); return; }
@@ -860,6 +986,14 @@ document.addEventListener("change", e => {
   if(e.target.id==="fixSport"){ fixSport = e.target.value; filterText=""; render(); }
   if(e.target.id==="nameSport"){ nameSport = e.target.value; nameFilter = ""; nameMsg = null; render(); }
   if(e.target.id==="winSport"){ winSport = e.target.value; winView = null; render(); }
+  if(e.target.dataset.game!==undefined){
+    // When a side has won 2 games, set it as the winner.
+    const row = D[winSport][+e.target.dataset.game], games = readGames(e.target.dataset.game);
+    const wa = games.filter(([a,b])=>+a>+b).length, wb = games.filter(([a,b])=>+b>+a).length;
+    const w = wa>=2 && wa>wb ? "a" : wb>=2 && wb>wa ? "b" : null;
+    if(w && row.winner!==w){ row.winner = w; render(); }
+  }
+  if(e.target.dataset.bf){ BF[e.target.dataset.bf] = e.target.value; if(e.target.dataset.bf==="event") BF.group = BF.round = ""; render(); }
   if(e.target.id==="remember" && !e.target.checked) store.set("ghtoken", null);
 });
 document.addEventListener("keydown", e => {
