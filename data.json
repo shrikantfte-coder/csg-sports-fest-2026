@@ -2445,7 +2445,7 @@
    "a": "Rakshith Gowda D P",
    "b": "Kumarswamy H R",
    "winner": "a",
-   "result": "15/4, 15/4"
+   "result": "15-4, 15-4"
   },
   {
    "id": "MS42",
@@ -2459,7 +2459,7 @@
    "a": "Sadik",
    "b": "Venkat E",
    "winner": "b",
-   "result": "15/12, 15/13, 15/12"
+   "result": "12-15, 13-15, 12-15"
   },
   {
    "id": "MS43",
@@ -2485,7 +2485,7 @@
    "a": "Diwakar",
    "b": "Keerthan Chandra M",
    "winner": "a",
-   "result": "15/13, 15/11"
+   "result": "15-13, 15-11"
   },
   {
    "id": "MS40",
@@ -2499,7 +2499,7 @@
    "a": "Manjesh Kumar K",
    "b": "Shrihari R",
    "winner": "b",
-   "result": "15/12, 15/3"
+   "result": "12-15, 3-15"
   },
   {
    "id": "MS47",
@@ -2513,7 +2513,7 @@
    "a": "Shrikant Hogtapur",
    "b": "Pramodh",
    "winner": "b",
-   "result": "7/15, 7/15"
+   "result": "7-15, 7-15"
   },
   {
    "id": "MS08",
@@ -2591,7 +2591,7 @@
    "a": "Gurupadappa V P",
    "b": "P Narendra Choudry",
    "winner": "b",
-   "result": "15/10, 15/13, 15, 11"
+   "result": "10-15, 13-15, 11-15"
   },
   {
    "id": "MS24",
@@ -2629,7 +2629,7 @@
    "a": "Maheshgowda",
    "b": "Pramodh",
    "winner": "b",
-   "result": "15/6, 15/6"
+   "result": "6-15, 6-15"
   },
   {
    "id": "MS36",
@@ -2643,7 +2643,7 @@
    "a": "Chethan Kumar S",
    "b": "VN Dama",
    "winner": "a",
-   "result": "15/14, 15/12"
+   "result": "15-14, 15-12"
   },
   {
    "id": "MS01",
@@ -2670,7 +2670,7 @@
    "a": "Vijaykumar",
    "b": "Hanumantha T P",
    "winner": "b",
-   "result": "15/8, 15/13"
+   "result": "8-15, 13-15"
   },
   {
    "id": "MS15",
@@ -2723,7 +2723,7 @@
    "a": "Shrihari R",
    "b": "Keerthan Chandra M",
    "winner": "b",
-   "result": "15/7, 17/4"
+   "result": "7-15, 4-17"
   },
   {
    "id": "MS03",
@@ -2737,7 +2737,7 @@
    "a": "Diwakar",
    "b": "Manjesh Kumar K",
    "winner": "a",
-   "result": "15/4, 15/8"
+   "result": "15-4, 15-8"
   },
   {
    "id": "MS05",
@@ -2804,7 +2804,7 @@
    "a": "Shrikant Bhajantri",
    "b": "Gurupadappa V P",
    "winner": "a",
-   "result": "15/8, 15/12"
+   "result": "15-8, 15-12"
   },
   {
    "id": "MS44",
@@ -2830,7 +2830,7 @@
    "a": "Venkat E",
    "b": "Bhuvan Shetty",
    "winner": "b",
-   "result": "15/2 15/0"
+   "result": "2-15, 0-15"
   },
   {
    "id": "MS17",
@@ -2880,7 +2880,7 @@
    "a": "Maheshgowda",
    "b": "Naveen Kattimani",
    "winner": "b",
-   "result": "15/7, 15/8"
+   "result": "7-15, 8-15"
   },
   {
    "id": "MS07",
@@ -2894,7 +2894,7 @@
    "a": "Vinay A N",
    "b": "Kartik D Narayanpur",
    "winner": "a",
-   "result": "15/5, 15/2"
+   "result": "15-5, 15-2"
   },
   {
    "id": "MS21",
@@ -2908,7 +2908,7 @@
    "a": "Diwakar",
    "b": "Shrihari R",
    "winner": "a",
-   "result": "15/8, 15/10"
+   "result": "15-8, 15-10"
   },
   {
    "id": "MS22",
@@ -2922,7 +2922,7 @@
    "a": "Manjesh Kumar K",
    "b": "Keerthan Chandra M",
    "winner": "b",
-   "result": "15/8, 15/6"
+   "result": "8-15, 6-15"
   },
   {
    "id": "MS35",
@@ -2974,7 +2974,7 @@
    "a": "Rakshith Gowda D P",
    "b": "Santhosh P",
    "winner": "a",
-   "result": "15/5, 15/4"
+   "result": "15-5, 15-4"
   },
   {
    "id": "MS12",
@@ -3039,7 +3039,7 @@
    "a": "Shrikant Bhajantri",
    "b": "P Narendra Choudry",
    "winner": "a",
-   "result": "15/14, 15/1"
+   "result": "15-14, 15-1"
   },
   {
    "id": "MS46",
@@ -3065,7 +3065,7 @@
    "a": "Chethan Kumar S",
    "b": "Rohankumar",
    "winner": "a",
-   "result": "15/5, 15/4"
+   "result": "15-5, 15-4"
   },
   {
    "id": "MS49",
@@ -3595,7 +3595,7 @@
    "a": "Varsha B S",
    "b": "Suchitra V",
    "winner": "b",
-   "result": "15/4, 15/9"
+   "result": "4-15, 9-15"
   },
   {
    "id": "WS19",
@@ -3623,7 +3623,7 @@
    "a": "Varsha B S",
    "b": "Prathiba",
    "winner": "b",
-   "result": "15/13, 15/7, 15/6"
+   "result": "13-15, 7-15, 6-15"
   },
   {
    "id": "WS06",
@@ -3637,7 +3637,7 @@
    "a": "Teju G H",
    "b": "Sneha",
    "winner": "a",
-   "result": "15/11, 15/8, 15/12"
+   "result": "15-11, 15-8, 15-12"
   },
   {
    "id": "WS08",
@@ -3651,7 +3651,7 @@
    "a": "Gayithri",
    "b": "Pushpa",
    "winner": "b",
-   "result": "15/2, 15/2"
+   "result": "2-15, 2-15"
   },
   {
    "id": "WS14",
@@ -3715,7 +3715,7 @@
    "a": "Sneha",
    "b": "Aishwaryalaxmi",
    "winner": "b",
-   "result": "15/6, 15/8"
+   "result": "6-15, 8-15"
   },
   {
    "id": "WS04",
@@ -3741,7 +3741,7 @@
    "a": "Suchitra V",
    "b": "Nishkala D",
    "winner": "a",
-   "result": "15/2, 15/4"
+   "result": "15-2, 15-4"
   },
   {
    "id": "WS11",
@@ -3755,7 +3755,7 @@
    "a": "Teju G H",
    "b": "Nischitha N",
    "winner": "b",
-   "result": "15/8, 15/6"
+   "result": "8-15, 6-15"
   },
   {
    "id": "WS12",
@@ -3793,7 +3793,7 @@
    "a": "Aishwaryalaxmi",
    "b": "Nischitha N",
    "winner": "a",
-   "result": "15/8, 15/12"
+   "result": "15-8, 15-12"
   },
   {
    "id": "WS09",
@@ -3819,7 +3819,7 @@
    "a": "Nishkala D",
    "b": "Prathiba",
    "winner": "b",
-   "result": "15/8, 15/5"
+   "result": "8-15, 5-15"
   },
   {
    "id": "WS10",
@@ -3833,7 +3833,7 @@
    "a": "Prathiba",
    "b": "Suchitra V",
    "winner": "b",
-   "result": "15/5, 15/5"
+   "result": "5-15, 5-15"
   },
   {
    "id": "WS24",
