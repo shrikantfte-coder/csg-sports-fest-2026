@@ -19,7 +19,7 @@ const grpName = g => { g = String(g||"").trim(); return !g ? "" : /^sf\s*/i.test
 const grpOrder = g => /^sf/i.test(g) ? 2 : /^\d+$/.test(g) ? 1 : 0;
 const PLACE = {"winner":1, "runner-up":2, "3rd place":3};
 // How many places of a group go through: the lowest place that a later match refers to ("Runner-up Group B" -> 2).
-const placesGoing = (ev, g) => Math.max(0, ...D.badminton.filter(r=>r.event===ev).flatMap(r=>[r.a,r.b]).map(n=>{ const m = /^(winner|runner-up|3rd place)\s+(sf\s+)?group\s+(\S+)$/i.exec(String(n||"").trim()); return m && Fest.norm((m[2]?"SF ":"")+m[3])===Fest.norm(g) ? PLACE[m[1].toLowerCase()] : 0; }));
+const placesGoing = (ev, g) => Math.max(0, ...D.badminton.filter(r=>r.event===ev).flatMap(r=>[r.a,r.b]).map(n=>{ const m = /^(winner|runner-up|3rd place)\s+(sf\s+)?group\s+(\S+)$/i.exec(String(n||"").trim()); return m && Fest.gkey((m[2]?"SF ":"")+m[3])===Fest.gkey(g) ? PLACE[m[1].toLowerCase()] : 0; }));
 // "Shakti (Suchitra V & Aishwaryalaxmi Kambalimath)" -> the two players in the pair
 const pairMembers = s => { const m = /\(([^()]+)\)\s*$/.exec(String(s||"")); return m ? m[1].split(/\s*(?:&|\band\b|\/)\s*/i).map(x=>x.trim()).filter(Boolean) : []; };
 const LOGOS = {cricket:{"Tech Tigers":"tech-tigers","Thunder Strikers":"thunder-strikers","Royal Challengers":"royal-challengers","Avengers":"avengers","Royal Riders":"royal-riders","Rising Learners":"rising-learners"}};

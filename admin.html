@@ -209,7 +209,7 @@ details summary{cursor:pointer}
 
 <div id="print"></div>
 
-<script src="core.js?v=4"></script>
+<script src="core.js?v=5"></script>
 <script>
 const OWNER = "shrikantfte-coder", REPO = "csg-sports-fest-2026", BRANCH = "main", DATA = "data.json", CONFIG = "admin-config.json";
 const SITE = "https://shrikantfte-coder.github.io/csg-sports-fest-2026/";
@@ -577,7 +577,7 @@ function viewStandings(){
   if(!stEvent) return `<div class="panel"><h2>Standings</h2><p class="note" style="margin:0">No badminton fixtures yet.</p></div>`;
   const ms = rows.filter(r=>r.event===stEvent);
   const PL = {"winner":1,"runner-up":2,"3rd place":3};
-  const going = g => Math.max(0, ...ms.flatMap(r=>[r.a,r.b]).map(n=>{ const m=/^(winner|runner-up|3rd place)\s+(sf\s+)?group\s+(\S+)$/i.exec(String(n||"").trim()); return m && Fest.norm((m[2]?"SF ":"")+m[3])===Fest.norm(g) ? PL[m[1].toLowerCase()] : 0; }));
+  const going = g => Math.max(0, ...ms.flatMap(r=>[r.a,r.b]).map(n=>{ const m=/^(winner|runner-up|3rd place)\s+(sf\s+)?group\s+(\S+)$/i.exec(String(n||"").trim()); return m && Fest.gkey((m[2]?"SF ":"")+m[3])===Fest.gkey(g) ? PL[m[1].toLowerCase()] : 0; }));
   const STAGES = ["League","Round 2","SF Group","Quarter-final","Semi-final","Final"];
   const stages = [...new Set(ms.map(r=>r.stage||"League"))].sort((a,b)=>(STAGES.indexOf(a)+99)%99-(STAGES.indexOf(b)+99)%99);
   const prog = stages.map(st=>{ const x = ms.filter(r=>(r.stage||"League")===st); return `<span>${esc(st)}: ${x.filter(Fest.decided).length} of ${x.length} played</span>`; }).join("");
