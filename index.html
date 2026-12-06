@@ -105,10 +105,10 @@ mark{background:var(--today-bg);color:inherit;border-radius:3px;padding:0 2px;bo
 
 /* Team grids */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
-.pevent{margin-top:10px}
+.pevent{margin-top:10px;min-width:0;max-width:100%}
 .pevent h4{margin:0 0 8px;font-family:var(--display);font-size:1.2rem;text-transform:uppercase;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
 .pchamp{font-family:inherit;text-transform:none;font-size:.95rem;background:var(--today-bg);border:1px solid var(--today);border-radius:999px;padding:2px 12px}
-.lanes{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x proximity}
+.lanes{max-width:100%;min-width:0;display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x proximity}
 .lane{flex:0 0 230px;display:flex;flex-direction:column;gap:8px;scroll-snap-align:start}
 .lh{font-weight:800;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);display:flex;justify-content:space-between;border-bottom:2px solid var(--accent);padding-bottom:3px}
 .lh span{color:var(--muted)}
