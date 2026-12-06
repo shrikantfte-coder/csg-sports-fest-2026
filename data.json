@@ -2473,7 +2473,8 @@
    "group": "D",
    "round": "Rd 3",
    "a": "Vinay A N",
-   "b": "Prajit Banerjee"
+   "b": "Prajit Banerjee",
+   "winner": "a"
   },
   {
    "id": "MS39",
@@ -2527,7 +2528,8 @@
    "group": "D",
    "round": "Rd 1",
    "a": "Arvind",
-   "b": "Prajit Banerjee"
+   "b": "Prajit Banerjee",
+   "result": "No show by both"
   },
   {
    "id": "MS13",
@@ -2713,7 +2715,8 @@
    "group": "D",
    "round": "Rd 2",
    "a": "Kartik D Narayanpur",
-   "b": "Prajit Banerjee"
+   "b": "Prajit Banerjee",
+   "winner": "a"
   },
   {
    "id": "MS04",
@@ -2822,7 +2825,8 @@
    "group": "D",
    "round": "Rd 3",
    "a": "Kartik D Narayanpur",
-   "b": "Arvind"
+   "b": "Arvind",
+   "winner": "a"
   },
   {
    "id": "MS06",
@@ -3009,7 +3013,8 @@
    "group": "D",
    "round": "Rd 2",
    "a": "Vinay A N",
-   "b": "Arvind"
+   "b": "Arvind",
+   "winner": "a"
   },
   {
    "id": "MS33",
@@ -3932,6 +3937,6 @@
    "b": "Winner SF Group 2"
   }
  ],
- "updated": "2026-12-06T08:28:23.091Z",
+ "updated": "2026-12-06T08:41:52.816Z",
  "festDates": "23 Nov – 12 Dec 2026"
 }
