@@ -86,6 +86,10 @@ main{padding-block:20px 40px;display:grid;gap:20px}
 .pick.on{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
 .pick:disabled{cursor:not-allowed;opacity:.55}
 .pick.draw{min-height:40px;padding:6px}
+.games{display:grid;grid-template-columns:auto repeat(3,1fr);gap:4px 6px;align-items:center;font-size:.85rem}
+.games .who{color:var(--muted);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.games .gh{color:var(--muted);font-size:.72rem;text-align:center;text-transform:uppercase}
+.games input{width:100%;min-width:0;text-align:center;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:6px 2px;font-weight:700;font-size:1rem}
 .score{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:8px 10px}
 .hint{margin:0;font-size:.85rem;color:var(--warn)}
 .pubbar{position:sticky;bottom:0;z-index:4;background:var(--surface);border-top:1px solid var(--line);padding-top:10px;padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}
@@ -559,7 +563,8 @@ function winCard(list, r){
     : `<p class="hint">Waiting for ${esc(waiting.join(" and "))}. Set that result first.</p>`;
   return `<div class="wcard${done?" done":""}"><div class="wmeta">${meta}${done?'<span class="saved">✓ Winner set</span>':""}</div>
     <div class="picks">${btn("a")}<span class="vs">vs</span>${btn("b")}</div>${draw}
-    <input class="score" data-score="${r.idx}" value="${esc(r.result||"")}" placeholder="Score or note (optional)" aria-label="Score or note for match ${esc(id)}">${hint}</div>`;
+    ${list==="badminton" && !blocked ? gameBoxes(r, id) : ""}
+    <input class="score" data-score="${r.idx}" value="${esc(r.result||"")}" placeholder="${list==="badminton"?"Or type a note, e.g. Walkover":"Score or note (optional)"}" aria-label="Score or note for match ${esc(id)}">${hint}</div>`;
 }
 /* Standings: where each badminton event stands, worked out from the winners on this page
    (including changes not yet published). */
@@ -608,6 +613,26 @@ function viewStandings(){
     <div class="prog">${prog}</div>
     ${sections}
   </div>`;
+}
+/* Badminton game scores: up to 3 games, points for player/pair 1 and 2. Saved in the match's
+   score as "21-15, 18-21, 21-19" (player 1's points first). Once one side has won 2 games the
+   winner is set by itself. */
+function parseGames(res){
+  const out = [];
+  String(res||"").split(/[,;]+/).forEach(g => { const m = /^\s*(\d{1,2})\s*[-–/:]\s*(\d{1,2})\s*$/.exec(g); if(m) out.push([m[1], m[2]]); });
+  return out.length && out.length===String(res||"").split(/[,;]+/).filter(x=>x.trim()).length ? out : [];
+}
+function gameBoxes(r, id){
+  const g = parseGames(r.result);
+  const cell = (gi, side) => `<input inputmode="numeric" maxlength="2" data-game="${r.idx}" data-g="${gi}" data-s="${side}" value="${esc(g[gi]?.[side]??"")}" aria-label="Game ${gi+1} points for ${esc(side?r.B:r.A)}">`;
+  return `<div class="games"><span></span><span class="gh">Game 1</span><span class="gh">Game 2</span><span class="gh">Game 3</span>
+    <span class="who">${esc(r.A)}</span>${cell(0,0)}${cell(1,0)}${cell(2,0)}
+    <span class="who">${esc(r.B)}</span>${cell(0,1)}${cell(1,1)}${cell(2,1)}</div>`;
+}
+function readGames(idx){
+  const v = (g,s) => (document.querySelector(`[data-game="${idx}"][data-g="${g}"][data-s="${s}"]`)?.value||"").replace(/\D/g,"");
+  const games = [0,1,2].map(g=>[v(g,0), v(g,1)]).filter(([a,b])=>a!==""&&b!=="");
+  return games;
 }
 function viewQR(){
   const cards = PAGES.map(p => `<div class="qr"><img src="qr/qr-${p.id}.png" alt="QR code for ${esc(p.name)}"><h3>${esc(p.name)}</h3><code>${esc(SITE+p.hash)}</code>
@@ -939,6 +964,12 @@ document.addEventListener("input", e => {
   if(el.id==="filter"){ filterText = el.value; render(); return; }
   if(el.id==="bq"){ BF.q = el.value; render(); return; }
   if(el.id==="festDatesInput" && isAdmin()){ D.festDates = el.value; markDirty(); return; }
+  if(ds.game!==undefined){
+    const row = D[winSport][+ds.game], games = readGames(ds.game);
+    if(games.length) row.result = games.map(([a,b])=>`${+a}-${+b}`).join(", "); else if(parseGames(row.result).length) delete row.result;
+    const box = document.querySelector(`[data-score="${ds.game}"]`); if(box) box.value = row.result||"";
+    markDirty(); return;
+  }
   if(ds.score!==undefined){ const row = D[winSport][+ds.score]; if(el.value.trim()) row.result = el.value; else delete row.result; markDirty(); return; }
   if(ds.i!==undefined && ds.k){ const row = D[fixSport][+ds.i]; if((ds.k==="winner"||ds.k==="result") && !el.value) delete row[ds.k]; else row[ds.k] = el.value; el.closest("tr").classList.add("changed"); markDirty(); return; }
   if(ds.team!==undefined){ D[teamSport][+ds.team].name = el.value; markDirty(); return; }
@@ -955,6 +986,13 @@ document.addEventListener("change", e => {
   if(e.target.id==="fixSport"){ fixSport = e.target.value; filterText=""; render(); }
   if(e.target.id==="nameSport"){ nameSport = e.target.value; nameFilter = ""; nameMsg = null; render(); }
   if(e.target.id==="winSport"){ winSport = e.target.value; winView = null; render(); }
+  if(e.target.dataset.game!==undefined){
+    // When a side has won 2 games, set it as the winner.
+    const row = D[winSport][+e.target.dataset.game], games = readGames(e.target.dataset.game);
+    const wa = games.filter(([a,b])=>+a>+b).length, wb = games.filter(([a,b])=>+b>+a).length;
+    const w = wa>=2 && wa>wb ? "a" : wb>=2 && wb>wa ? "b" : null;
+    if(w && row.winner!==w){ row.winner = w; render(); }
+  }
   if(e.target.dataset.bf){ BF[e.target.dataset.bf] = e.target.value; if(e.target.dataset.bf==="event") BF.group = BF.round = ""; render(); }
   if(e.target.id==="remember" && !e.target.checked) store.set("ghtoken", null);
 });
