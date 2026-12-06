@@ -628,7 +628,7 @@ function viewStandings(){
   }).join("");
   const chips = evs.map(k=>`<button class="chip" data-stev="${k}" aria-pressed="${k===stEvent}">${TT_EVENTS[k]||k}</button>`).join("");
   return `<div class="panel">
-    <div class="row"><h2>Standings</h2><span class="grow"></span><span class="muted">Badminton</span></div>
+    <div class="row"><h2>Standings</h2><span class="grow"></span><a class="btn small" href="badminton-remaining.html" target="_blank" rel="noopener">Matches to play ↗</a><a class="btn small" href="badminton-screen.html" target="_blank" rel="noopener">Courts screen ↗</a></div>
     <p class="muted" style="margin:0">Where each event stands right now. It uses the winners on this page, so it also shows changes you haven't published yet${isDirty()?" (<b>you have unpublished changes</b>)":""}.</p>
     <div class="chips">${chips}</div>
     ${champ?`<div class="champline">🏆 ${esc(TT_EVENTS[stEvent])} champion: ${esc(champ.name)}</div>`:""}
