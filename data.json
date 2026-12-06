@@ -2405,7 +2405,8 @@
    "group": "I",
    "round": "Rd 3",
    "a": "Mukesh Ranjan Pattanayak",
-   "b": "VN Dama"
+   "b": "VN Dama",
+   "winner": "b"
   },
   {
    "id": "MS19",
@@ -2844,7 +2845,8 @@
    "group": "I",
    "round": "Rd 1",
    "a": "Mukesh Ranjan Pattanayak",
-   "b": "Chethan Kumar S"
+   "b": "Chethan Kumar S",
+   "winner": "b"
   },
   {
    "id": "MS28",
@@ -2936,7 +2938,8 @@
    "group": "I",
    "round": "Rd 2",
    "a": "Mukesh Ranjan Pattanayak",
-   "b": "Rohankumar"
+   "b": "Rohankumar",
+   "winner": "b"
   },
   {
    "id": "MS38",
@@ -3922,6 +3925,6 @@
    "b": "Winner SF Group 2"
   }
  ],
- "updated": "2026-12-06T08:17:26.381Z",
+ "updated": "2026-12-06T08:18:12.900Z",
  "festDates": "23 Nov – 12 Dec 2026"
 }
