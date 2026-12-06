@@ -242,6 +242,33 @@ const rep = (k,v) => (k==="winner"||k==="result") && v==="" ? undefined : v;
 const ser = x => JSON.stringify(x ?? null, rep);
 
 let D = null, ORIGINAL = "", SHA = null, SESSION = null;
+/* Badminton filters, shared by Update winners and Fixtures: search text, event, stage, group, round. */
+let BF = {q:"", event:"", stage:"", group:"", round:""};
+const bGroupName = g => { g = String(g||"").trim(); return !g ? "" : /^sf/i.test(g) ? `SF Group ${g.replace(/^sf\s*/i,"")}` : /^\d+$/.test(g) ? `Round 2 Group ${g}` : `Group ${g}`; };
+const bGroupOrder = g => (/^sf/i.test(g) ? 2 : /^\d+$/.test(g) ? 1 : 0);
+function bfApply(rows, ignore){
+  const q = BF.q.trim().toLowerCase().replace(/\s+/g," ");
+  return rows.filter(r => (ignore==="event" || !BF.event || r.event===BF.event) && (ignore==="stage" || !BF.stage || (r.stage||"League")===BF.stage)
+    && (ignore==="group" || !BF.group || String(r.group||"")===BF.group) && (ignore==="round" || !BF.round || String(r.round||"")===BF.round)
+    && (!q || [r.id, r.a, r.b, r.A, r.B, r.event, TT_EVENTS[r.event], r.stage, bGroupName(r.group), r.round, r.time, r.court?`court ${r.court}`:"", r.result]
+      .filter(Boolean).join(" | ").toLowerCase().replace(/\s+/g," ").includes(q)));
+}
+function bfBar(rows){
+  const opts = (key, label, vals, show=v=>v) => {
+    const have = new Set(bfApply(rows, key).map(r => String(key==="stage" ? (r.stage||"League") : r[key]||"")));
+    return `<select class="btn bf" data-bf="${key}" aria-label="${label}"><option value="">${label}: all</option>${vals.filter(v=>v && (have.has(v) || v===BF[key])).map(v=>`<option value="${esc(v)}" ${v===BF[key]?"selected":""}>${esc(show(v))}</option>`).join("")}</select>`;
+  };
+  const uniq = k => [...new Set(rows.map(r => String(k==="stage" ? (r.stage||"League") : r[k]||"")))];
+  const STAGES = ["League","Round 2","SF Group","Quarter-final","Semi-final","Final"];
+  const any = BF.q || BF.event || BF.stage || BF.group || BF.round;
+  return `<div class="row bfbar">
+    <input id="bq" class="btn" style="font-weight:400;min-width:240px;flex:1" placeholder="Search player, pair, group or match no." value="${esc(BF.q)}" aria-label="Search badminton matches">
+    ${opts("event","Event",["MS","WS","MD","WD"],v=>TT_EVENTS[v]||v)}
+    ${opts("stage","Level",uniq("stage").sort((a,b)=>(STAGES.indexOf(a)+99)%99-(STAGES.indexOf(b)+99)%99))}
+    ${opts("group","Group",uniq("group").sort((a,b)=>bGroupOrder(a)-bGroupOrder(b)||a.localeCompare(b,undefined,{numeric:true})),bGroupName)}
+    ${opts("round","Round",uniq("round").sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})))}
+    ${any?`<button class="btn small" id="bfClear" type="button">Clear filters</button>`:""}</div>`;
+}
 let tab = "winners", fixSport = "tt", teamSport = "cricket", filterText = "", winSport = null, winView = null;
 let nameSport = "cricketFixtures", nameFilter = "", nameMsg = null;   // Players & teams tab: sport, search text, note shown after a rename
 let justSaved = {};   // sport list -> {user, pass} shown once after the admin sets a sport login
@@ -485,17 +512,20 @@ function viewWinners(){
   if(!winView || (winView!=="pending" && winView!=="all" && !dates.includes(winView))){
     winView = dates.includes(todayISO) ? todayISO : pending.length ? "pending" : (dates.find(d=>d>todayISO) || "all");
   }
-  const shown = winView==="pending" ? pending : winView==="all" ? rows : rows.filter(r=>r.date===winView);
+  let shown = winView==="pending" ? pending : winView==="all" ? rows : rows.filter(r=>r.date===winView);
+  const bdm = winSport==="badminton", before = shown.length;
+  if(bdm) shown = bfApply(shown);
   if(winSport==="badminton") shown.sort((x,y)=>(x.date||"").localeCompare(y.date||"") || toMin(x.time)-toMin(y.time) || (+x.court||0)-(+y.court||0));
   const sel = sports.length>1 ? `<label class="muted" for="winSport">Sport</label><select id="winSport" class="btn">${sports.map(s=>{ const n = real(s.list).filter(needs).length; return `<option value="${s.list}" ${s.list===winSport?"selected":""}>${s.name}${n?` (${n} waiting)`:""}</option>`; }).join("")}</select>` : `<span class="muted">${esc(sports[0].name)}</span>`;
   const chips = [`<button class="chip" data-wv="pending" aria-pressed="${winView==="pending"}">Needs result<small>${pending.length}</small></button>`,
     ...dates.map(d=>`<button class="chip" data-wv="${d}" aria-pressed="${winView===d}">${d===todayISO?"Today":fmtDay(d)}</button>`),
     `<button class="chip" data-wv="all" aria-pressed="${winView==="all"}">All</button>`].join("");
-  const empty = !rows.length ? "No fixtures for this sport yet. Add them under Fixtures." : winView==="pending" ? "Nothing waiting. Every match played so far has a winner." : "No matches here.";
+  const empty = !rows.length ? "No fixtures for this sport yet. Add them under Fixtures." : bdm && before && !shown.length ? "No matches fit these filters. Try clearing them." : winView==="pending" ? "Nothing waiting. Every match played so far has a winner." : "No matches here.";
   return `<div class="panel">${banner()}
     <div class="row"><h2>Update winners</h2><span class="grow"></span>${sel}</div>
     <p class="muted" style="margin:0">Tap the winner of each match. Tap it again to undo. Later rounds fill in by themselves, so “Winner of M01” turns into the team name. Nothing goes live until you press <b>Publish now</b>.</p>
     <div class="chips">${chips}</div>
+    ${bdm ? bfBar(rows) + `<p class="muted" style="margin:0">Showing ${shown.length} of ${before} matches</p>` : ""}
     ${shown.length ? `<div class="wlist">${shown.map(r=>winCard(winSport,r)).join("")}</div>` : `<p class="note" style="margin:0">${empty}</p>`}
   </div>`;
 }
@@ -511,7 +541,7 @@ function winCard(list, r){
   const btn = side => { const on = r.winner===side; return `<button class="pick${on?" on":""}" type="button" data-win="${side}" data-i="${r.idx}" aria-pressed="${on}" ${blocked?"disabled":""}><span>${esc(side==="a"?r.A:r.B)}</span>${on?"<small>Winner</small>":""}</button>`; };
   const draw = S.draw ? `<button class="pick draw${r.winner==="draw"?" on":""}" type="button" data-win="draw" data-i="${r.idx}" aria-pressed="${r.winner==="draw"}" ${blocked?"disabled":""}>${S.draw}</button>` : "";
   const hint = !blocked ? "" : waiting.some(w=>/\bgroup\s+\S+$/i.test(w) && !/^\d|in group/i.test(w))
-    ? `<p class="hint">Fills in when every match in that group has a winner. If players are level on wins, the winner of their match goes higher. If three are level, or a match was not played, type the name under Fixtures.</p>`
+    ? `<p class="hint">Fills in when that group finishes. If it ends in a tie, type the name under Fixtures.</p>`
     : waiting.some(w=>/round\s*robin/i.test(w))
     ? `<p class="hint">Fills in when every round robin match has a winner. If teams are level on points, type the two names under Fixtures.</p>`
     : `<p class="hint">Waiting for ${esc(waiting.join(" and "))}. Set that result first.</p>`;
@@ -538,7 +568,8 @@ function viewFixtures(){
   if(!myLists().includes(fixSport)) fixSport = myLists()[0];
   const S = FIX[fixSport], rows = D[fixSport], orig = freshLists(JSON.parse(ORIGINAL))[fixSport] || [];
   const f = filterText.toLowerCase();
-  const body = rows.map((r,i)=>({r,i})).filter(({r})=>!f || Object.values(r).join(" ").toLowerCase().includes(f)).map(({r,i}) =>
+  const keep = fixSport==="badminton" ? new Set(bfApply(rows)) : null;
+  const body = rows.map((r,i)=>({r,i})).filter(({r})=>(!keep || keep.has(r)) && (!f || Object.values(r).join(" ").toLowerCase().includes(f))).map(({r,i}) =>
     `<tr class="${ser(r)!==ser(orig[i])?"changed":""}">${S.cols.map(c=>cell(r,i,c,fixSport)).join("")}<td><button class="btn small danger" data-del="${i}" aria-label="Delete this match">✕</button></td></tr>`).join("");
   const sports = mySports();
   const sel = sports.length>1 ? `<select id="fixSport" class="btn" aria-label="Sport">${sports.map(s=>`<option value="${s.list}" ${s.list===fixSport?"selected":""}>${s.name}</option>`).join("")}</select>` : `<b>${esc(sports[0].name)}</b>`;
@@ -546,6 +577,7 @@ function viewFixtures(){
     <div class="row"><h2>Fixtures</h2></div>
     ${isAdmin()?`<div class="field" style="max-width:360px"><label for="festDatesInput">Fest dates shown at the top of the site</label><input id="festDatesInput" value="${esc(D.festDates||"")}" placeholder="23 Nov – 12 Dec 2026"></div>`:""}
     <div class="row">${sel}<input id="filter" class="btn" style="font-weight:400;min-width:200px" placeholder="Filter rows, e.g. a name or date" value="${esc(filterText)}" aria-label="Filter rows"><span class="muted">${rows.length} ${rows.length===1?"match":"matches"}</span><span class="grow"></span><button class="btn primary" id="addRow">+ Add match</button></div>
+    ${fixSport==="badminton" ? bfBar(rows) : ""}
     <p class="note" style="margin:0">Change dates, times and names here, or add new matches such as knock-outs. To point a match at an earlier result, type <b>Winner of M01</b> (use that match's number) and it fills in by itself. Badminton also understands <b>Winner Group A</b>, <b>Runner-up Group B</b>, <b>3rd Place Group A</b>, <b>Winner Group 1</b> (Round 2) and <b>Winner SF Group 1</b>, within the same event. Winners are easier to set in <b>Update winners</b>.</p>
     <div class="tbl"><table><thead><tr>${S.cols.map(c=>`<th>${c[1]}</th>`).join("")}<th></th></tr></thead><tbody>${body || `<tr><td colspan="${S.cols.length+1}" class="muted" style="padding:16px">No matches yet. Use “Add match” to create the first one.</td></tr>`}</tbody></table></div>
   </div>`;
@@ -715,7 +747,7 @@ function render(){
   $("#main").innerHTML = ({winners:viewWinners, fixtures:viewFixtures, teams:viewTeams, qr:viewQR, publish:viewPublish, settings:viewSettings})[tab]();
   $("#who").textContent = SESSION ? `Signed in as ${SESSION.user}${isAdmin()?" (admin)":` · ${mySports().map(s=>s.name).join(", ")}`}` : "";
   markDirty();
-  if(focusId==="filter" || focusId==="nameFilter"){ const f=$("#"+focusId); if(f){ f.focus(); f.setSelectionRange(f.value.length,f.value.length); } }
+  if(focusId==="filter" || focusId==="nameFilter" || focusId==="bq"){ const f=$("#"+focusId); if(f){ f.focus(); f.setSelectionRange(f.value.length,f.value.length); } }
 }
 
 /* ---------- settings actions ---------- */
@@ -800,6 +832,7 @@ document.addEventListener("click", async e => {
     render(); return;
   }
   if(t.dataset.wv){ winView = t.dataset.wv; render(); return; }
+  if(t.id==="bfClear"){ BF = {q:"", event:"", stage:"", group:"", round:""}; render(); return; }
   if(t.dataset.copy){ const label = t.textContent; try{ await navigator.clipboard.writeText(t.dataset.copy); t.textContent="Copied"; }catch(_){ t.textContent="Copy failed"; } setTimeout(()=>t.textContent=label,1500); return; }
   if(t.dataset.print==="sheet"){ printSheet(); return; }
   if(t.dataset.poster){ printPoster(t.dataset.poster); return; }
@@ -843,6 +876,7 @@ document.addEventListener("input", e => {
   }
   if(el.id==="nameFilter"){ nameFilter = el.value; nameMsg = null; render(); return; }
   if(el.id==="filter"){ filterText = el.value; render(); return; }
+  if(el.id==="bq"){ BF.q = el.value; render(); return; }
   if(el.id==="festDatesInput" && isAdmin()){ D.festDates = el.value; markDirty(); return; }
   if(ds.score!==undefined){ const row = D[winSport][+ds.score]; if(el.value.trim()) row.result = el.value; else delete row.result; markDirty(); return; }
   if(ds.i!==undefined && ds.k){ const row = D[fixSport][+ds.i]; if((ds.k==="winner"||ds.k==="result") && !el.value) delete row[ds.k]; else row[ds.k] = el.value; el.closest("tr").classList.add("changed"); markDirty(); return; }
@@ -860,6 +894,7 @@ document.addEventListener("change", e => {
   if(e.target.id==="fixSport"){ fixSport = e.target.value; filterText=""; render(); }
   if(e.target.id==="nameSport"){ nameSport = e.target.value; nameFilter = ""; nameMsg = null; render(); }
   if(e.target.id==="winSport"){ winSport = e.target.value; winView = null; render(); }
+  if(e.target.dataset.bf){ BF[e.target.dataset.bf] = e.target.value; if(e.target.dataset.bf==="event") BF.group = BF.round = ""; render(); }
   if(e.target.id==="remember" && !e.target.checked) store.set("ghtoken", null);
 });
 document.addEventListener("keydown", e => {
