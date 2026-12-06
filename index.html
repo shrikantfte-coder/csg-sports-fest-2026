@@ -105,6 +105,24 @@ mark{background:var(--today-bg);color:inherit;border-radius:3px;padding:0 2px;bo
 
 /* Team grids */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.pevent{margin-top:10px}
+.pevent h4{margin:0 0 8px;font-family:var(--display);font-size:1.2rem;text-transform:uppercase;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.pchamp{font-family:inherit;text-transform:none;font-size:.95rem;background:var(--today-bg);border:1px solid var(--today);border-radius:999px;padding:2px 12px}
+.lanes{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x proximity}
+.lane{flex:0 0 230px;display:flex;flex-direction:column;gap:8px;scroll-snap-align:start}
+.lh{font-weight:800;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);display:flex;justify-content:space-between;border-bottom:2px solid var(--accent);padding-bottom:3px}
+.lh span{color:var(--muted)}
+.pcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:.88rem}
+.pcard.pdone{border-color:var(--win)}
+.pcard.final{border:2px solid var(--today)}
+.ph{display:flex;justify-content:space-between;gap:6px;font-weight:700;font-size:.8rem;color:var(--muted);margin-bottom:3px}
+.ph span{font-weight:500}
+.pr{display:flex;justify-content:space-between;gap:8px;padding:2px 4px;border-radius:6px}
+.pr span,.pr i{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr i{color:var(--muted)}
+.pr.q{background:var(--win-bg);color:var(--win);font-weight:700}
+.pr.q span::after{content:" ✓"}
+.ps{color:var(--muted);font-size:.8rem;margin-top:2px}
 .team{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
 .team h4{margin:0 0 6px;font-family:var(--display);font-size:1.3rem;text-transform:uppercase;color:var(--accent)}
 .tlogo{width:24px;height:24px;border-radius:6px;object-fit:cover;vertical-align:-6px;margin-right:6px;border:1px solid var(--line)}
@@ -200,6 +218,6 @@ table.st tr.q td{background:var(--win-bg)}
 <main class="wrap"><div id="app" class="view"></div></main>
 <div class="wrap foot"><span id="updated"></span>CSG Sports Fest 2026 · Timings may change; check with your sport coordinator. · <a href="admin.html">Organiser login</a></div>
 <script src="core.js?v=5"></script>
-<script src="site.js?v=6"></script>
+<script src="site.js?v=7"></script>
 </body>
 </html>

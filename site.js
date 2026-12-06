@@ -230,6 +230,44 @@ function playBlocks(ms){
   return block("On court now", "", on, "is-today") + block("Waiting", "time has passed, no result yet", late)
     + Object.entries(slots).map(([k,l],i) => block(i===0?"Next":esc(l[0].time), i===0?esc(l[0].time):"", l)).join("");
 }
+/* Tournament progress: each event as lanes League -> Round 2 -> SF groups -> Final, with who has
+   gone through ticked, plus the latest results with scores. Uses only published results. */
+function progressView(evs, all){
+  const STAGES = ["League","Round 2","SF Group","Final"];
+  const lane = (k, st) => {
+    const ms = all.filter(m=>m.tag===k && (m.stage||"League")===st);
+    if(!ms.length) return "";
+    const played = ms.filter(decided).length;
+    let cards;
+    if(st==="Final" && ms.every(m=>!m.group)){
+      cards = ms.map(m => {
+        const w = decided(m) && m.winner!=="draw" ? (m.winner==="a"?m.A:m.B) : null;
+        return `<div class="pcard final"><div class="ph">Final · ${esc(m.time)} · Court ${esc(m.court)}</div>${["a","b"].map(sd=>{ const n = sd==="a"?m.A:m.B; return `<div class="pr${w&&w===n?" q":""}">${isTBD(n)?`<i>${esc(n)}</i>`:esc(n)}${w&&w===n?" 🏆":""}</div>`; }).join("")}${m.result?`<div class="ps">${esc(m.result)}</div>`:""}</div>`;
+      }).join("");
+    } else {
+      const gs = [...new Set(ms.map(m=>m.group))].sort((x,y)=>String(x).localeCompare(String(y),undefined,{numeric:true}));
+      cards = gs.map(g => {
+        const gm = ms.filter(m=>m.group===g), go = placesGoing(k,g) || 1;
+        const names = [...new Set(gm.flatMap(m=>[m.A,m.B]).filter(n=>n&&!isTBD(n)))];
+        const t = Fest.rank(gm, names, Fest.POINTS.badminton);
+        const waiting = [...new Set(gm.flatMap(m=>[m.A,m.B]).filter(n=>isTBD(n)))];
+        const done = gm.filter(decided).length;
+        const rows = t.rows.map((r,i)=>`<div class="pr${i<go&&r.firm?" q":""}"><span>${esc(r.name)}</span><b>${r.w}</b></div>`).join("")
+          + waiting.map(n=>`<div class="pr"><i>${esc(n)}</i><b></b></div>`).join("");
+        const status = t.complete ? (t.rows.slice(0,go).every(r=>r.firm) ? "Finished" : "Finished · places to be confirmed") : `${done} of ${gm.length} played`;
+        return `<div class="pcard${t.complete?" pdone":""}"><div class="ph">${esc(grpName(g))}<span>${status}</span></div>${rows}</div>`;
+      }).join("");
+    }
+    return `<div class="lane"><div class="lh">${esc(st==="SF Group"?"Semi-final groups":st)}<span>${played}/${ms.length}</span></div>${cards}</div>`;
+  };
+  const events = evs.map(k => {
+    const ch = R.champions.find(c=>c.key==="badminton" && c.event===k);
+    return `<div class="pevent"><h4>${esc(TT_EVENTS[k])}${ch?`<span class="pchamp">🏆 Champion: ${esc(ch.name)}</span>`:""}</h4><div class="lanes">${STAGES.map(st=>lane(k,st)).join("")}</div></div>`;
+  }).join("");
+  const recent = all.filter(decided).sort((x,y)=>byTime(y,x)).slice(0,10);
+  return `<section class="sec"><div class="sec-h"><h3>Tournament progress</h3><span>✓ green = through to the next stage · number = wins · updates as results are published</span></div>${events}
+    ${recent.length?`<div class="sec-h" style="margin-top:14px"><h3 style="font-size:1.1rem">Latest results</h3></div><section class="day">${recent.map(m=>matchRow(m)).join("")}</section>`:""}</section>`;
+}
 function viewBadminton(){
   const all = MATCHES.filter(m=>m.sport==="badminton");
   const evs = ["MS","WS","MD","WD"].filter(k=>all.some(m=>m.tag===k));
@@ -260,7 +298,8 @@ function viewBadminton(){
     });
   }).join("");
   const body = all.length
-    ? `<section class="sec"><div class="sec-h"><h3>Fixtures</h3><span>“Winner Group A” and similar fill in by themselves</span></div>
+    ? `${progressView(evs.filter(k=>ev==="all"||ev===k), all)}
+       <section class="sec"><div class="sec-h"><h3>Fixtures</h3><span>“Winner Group A” and similar fill in by themselves</span></div>
        <div class="chips">${chips}</div>
        <div class="chips" style="margin-top:8px">${[["toplay",`Matches to play (${toPlay.length})`],["all","All fixtures &amp; results"]].map(([k,l])=>`<button class="chip" data-f="bview" data-v="${k}" aria-pressed="${bview===k}">${l}</button>`).join("")}
          <a class="chip" href="badminton-remaining.html" target="_blank" rel="noopener" style="text-decoration:none">TV screen: to play ↗</a><a class="chip" href="badminton-screen.html" target="_blank" rel="noopener" style="text-decoration:none">TV screen: courts ↗</a></div>
