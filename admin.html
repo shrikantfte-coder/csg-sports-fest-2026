@@ -519,7 +519,8 @@ function viewWinners(){
   const L = Fest.resolve(D).lists, sports = mySports();
   const real = list => L[list].filter(r => String(r.b||"").trim());
   const started = r => r.date < todayISO || (r.date===todayISO && toMin(r.start||r.time||r.slot) <= nowMin());
-  const needs = r => r.date && started(r) && !Fest.hasWinner(r) && !Fest.isTBD(r.A) && !Fest.isTBD(r.B);
+  const noShow = r => /^no show/i.test(String(r.result||"").trim());
+  const needs = r => r.date && started(r) && !Fest.hasWinner(r) && !noShow(r) && !Fest.isTBD(r.A) && !Fest.isTBD(r.B);
   if(!winSport || !sports.some(s=>s.list===winSport)){
     winSport = (sports.find(s=>real(s.list).some(r=>r.date===todayISO)) || sports.find(s=>real(s.list).some(needs)) || sports[0]).list;
   }
@@ -553,16 +554,18 @@ function winCard(list, r){
     : list==="tt" ? `${r.event}${r.stage&&r.stage!=="League"?" "+r.stage:""}` : list==="chess" ? (r.group?`Group ${r.group} · ${r.round}`:r.round) : list==="carrom" ? r.round : r.stage;
   const meta = [id, fmtDay(r.date), time, stage].filter(Boolean).map(esc).join(" · ");
   const waiting = [r.A, r.B].filter(Fest.isTBD);
-  const blocked = waiting.length > 0, done = Fest.hasWinner(r) && !blocked;
+  const blocked = waiting.length > 0, done = (Fest.hasWinner(r) || (list==="badminton" && /^no show/i.test(String(r.result||"")))) && !blocked;
   const btn = side => { const on = r.winner===side; return `<button class="pick${on?" on":""}" type="button" data-win="${side}" data-i="${r.idx}" aria-pressed="${on}" ${blocked?"disabled":""}><span>${esc(side==="a"?r.A:r.B)}</span>${on?"<small>Winner</small>":""}</button>`; };
+  const absent = /^no show/i.test(String(r.result||"").trim()) && !Fest.hasWinner(r);
+  const both = list==="badminton" && !blocked ? `<button class="pick draw${absent?" on":""}" type="button" data-noshow="${r.idx}" aria-pressed="${absent}">${absent?"Both absent ✓ (tap to undo)":"Both absent (no show)"}</button>` : "";
   const draw = S.draw ? `<button class="pick draw${r.winner==="draw"?" on":""}" type="button" data-win="draw" data-i="${r.idx}" aria-pressed="${r.winner==="draw"}" ${blocked?"disabled":""}>${S.draw}</button>` : "";
   const hint = !blocked ? "" : waiting.some(w=>/\bgroup\s+\S+$/i.test(w) && !/^\d|in group/i.test(w))
     ? `<p class="hint">Fills in when that group finishes. If it ends in a tie, type the name under Fixtures.</p>`
     : waiting.some(w=>/round\s*robin/i.test(w))
     ? `<p class="hint">Fills in when every round robin match has a winner. If teams are level on points, type the two names under Fixtures.</p>`
     : `<p class="hint">Waiting for ${esc(waiting.join(" and "))}. Set that result first.</p>`;
-  return `<div class="wcard${done?" done":""}"><div class="wmeta">${meta}${done?'<span class="saved">✓ Winner set</span>':""}</div>
-    <div class="picks">${btn("a")}<span class="vs">vs</span>${btn("b")}</div>${draw}
+  return `<div class="wcard${done?" done":""}"><div class="wmeta">${meta}${done?`<span class="saved">${Fest.hasWinner(r)?"✓ Winner set":"✓ Both absent"}</span>`:""}</div>
+    <div class="picks">${btn("a")}<span class="vs">vs</span>${btn("b")}</div>${draw}${both}
     ${list==="badminton" && !blocked ? gameBoxes(r, id) : ""}
     <input class="score" data-score="${r.idx}" value="${esc(r.result||"")}" placeholder="${list==="badminton"?"Or type a note, e.g. Walkover":"Score or note (optional)"}" aria-label="Score or note for match ${esc(id)}">${hint}</div>`;
 }
@@ -923,9 +926,15 @@ document.addEventListener("click", async e => {
     nameMsg = {key:nkey(nv), text:`Saved in ${n} ${n===1?"place":"places"}. Publish to put it on the site.`};
     render(); return;
   }
+  if(t.dataset.noshow!==undefined){
+    // Neither player turned up: no winner, nobody gets the point, and the group isn't held up.
+    const row = D[winSport][+t.dataset.noshow];
+    if(/^no show/i.test(String(row.result||"")) && !row.winner) delete row.result; else { delete row.winner; row.result = "No show by both"; }
+    render(); return;
+  }
   if(t.dataset.win){
     const row = D[winSport][+t.dataset.i], side = t.dataset.win;
-    if(row.winner===side) delete row.winner; else row.winner = side;
+    if(row.winner===side) delete row.winner; else { row.winner = side; if(/^no show by both/i.test(String(row.result||""))) delete row.result; }
     render(); return;
   }
   if(t.dataset.wv){ winView = t.dataset.wv; render(); return; }
