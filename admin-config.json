@@ -58,7 +58,21 @@
    },
    "iv": "+HGJCMoc03Tdi7+b",
    "data": "7INYigYo/fYlF5hZI9J3jU/mB91sqcD6LGIiZZCp9SAu8YGRIAZ7YCq6y2W3k/jTOpdsAXY+JsPSmPDgkMtts7gHfkDbVgv6ZL9HE+657E9t2YyuyZKIzOh2rKnzPRQ/hYwk9xcV"
+  },
+  "badminton": {
+   "role": "sport",
+   "sports": [
+    "badminton"
+   ],
+   "kdf": {
+    "name": "PBKDF2",
+    "hash": "SHA-256",
+    "iterations": 310000,
+    "salt": "xsG7YGnfVIdzea0Toc9+XQ=="
+   },
+   "iv": "SvgbfxzTVKOVO+52",
+   "data": "bEm/xAReSDEUpM1Knx1SwbHa1HemK2pZNrP443xgFyJgxd9Mk+iSUDFvjLlC9sj8KzsJfRPFwhFuKzX6oGS5Gn6t4KDotig6xH4qeajfEUTYVScC0wUfZ0Jv38TtcUV40P90CPXZ4mwGNw=="
   }
  },
- "updated": "2026-11-23T15:44:13.392Z"
+ "updated": "2026-12-06T07:56:13.424Z"
 }
