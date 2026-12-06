@@ -2536,7 +2536,7 @@
    "stage": "League",
    "group": "G",
    "round": "Rd 1",
-   "a": "Sourabh Madiwal",
+   "a": "Santhosh Kumbar",
    "b": "Rakesh G M"
   },
   {
@@ -2548,7 +2548,7 @@
    "stage": "League",
    "group": "G",
    "round": "Rd 1",
-   "a": "Abhilash B A",
+   "a": "Dayasagar",
    "b": "Sreekrishna KH"
   },
   {
@@ -2865,8 +2865,8 @@
    "stage": "League",
    "group": "G",
    "round": "Rd 2",
-   "a": "Sourabh Madiwal",
-   "b": "Abhilash B A"
+   "a": "Santhosh Kumbar",
+   "b": "Dayasagar"
   },
   {
    "id": "MS48",
@@ -2960,7 +2960,7 @@
    "group": "G",
    "round": "Rd 3",
    "a": "Rakesh G M",
-   "b": "Abhilash B A"
+   "b": "Dayasagar"
   },
   {
    "id": "MS52",
@@ -3076,7 +3076,7 @@
    "stage": "League",
    "group": "G",
    "round": "Rd 3",
-   "a": "Sourabh Madiwal",
+   "a": "Santhosh Kumbar",
    "b": "Sreekrishna KH"
   },
   {
@@ -3920,6 +3920,6 @@
    "b": "Winner SF Group 2"
   }
  ],
- "updated": "2026-12-06T08:09:50.000Z",
+ "updated": "2026-12-06T08:16:46.017Z",
  "festDates": "23 Nov – 12 Dec 2026"
 }
