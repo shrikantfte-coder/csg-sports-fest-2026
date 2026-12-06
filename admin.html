@@ -92,8 +92,14 @@ main{padding-block:20px 40px;display:grid;gap:20px}
 .games input{width:100%;min-width:0;text-align:center;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:6px 2px;font-weight:700;font-size:1rem}
 .score{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:8px 10px}
 .hint{margin:0;font-size:.85rem;color:var(--warn)}
-.pubbar{position:sticky;bottom:0;z-index:4;background:var(--surface);border-top:1px solid var(--line);padding-top:10px;padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}
-.pubbar .wrap{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pubbar{position:sticky;bottom:0;z-index:4;background:#fff3cd;color:#4a3200;border-top:3px solid #f0a020;padding-top:12px;padding-bottom:max(12px,env(safe-area-inset-bottom,0px));box-shadow:0 -6px 18px rgba(0,0,0,.15)}
+.pubbar .wrap{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap}
+.pubbar b{font-size:1.1rem}
+.pubbar small{display:block;font-weight:500;font-size:.82rem;color:#6b5000}
+.pubbar #publishNow{font-size:1.1rem;padding:12px 26px;background:#d9480f;border-color:#d9480f;color:#fff}
+.pubbar.remind{animation:remind 1.2s ease-in-out 3}
+@keyframes remind{50%{background:#ffd27a}}
+.pill#dirty{background:#d9480f;color:#fff;font-size:.9rem;padding:6px 12px}
 
 /* QR */
 .qrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
@@ -204,7 +210,7 @@ details summary{cursor:pointer}
     </div>
   </header>
   <main class="wrap" id="main"></main>
-  <div class="pubbar" id="pubbar" hidden><div class="wrap"><b id="pubbarText"></b><span class="grow"></span><span class="status" id="pubbarStatus" aria-live="polite"></span><button class="btn primary" id="publishNow" type="button">Publish now</button></div></div>
+  <div class="pubbar" id="pubbar" hidden><div class="wrap"><div><b id="pubbarText"></b><small id="pubbarSub"></small></div><span class="grow"></span><span class="status" id="pubbarStatus" aria-live="polite"></span><button class="btn primary" id="publishNow" type="button">Publish now</button></div></div>
 </div>
 
 <div id="print"></div>
@@ -467,14 +473,27 @@ function changeSummary(){
   Object.keys(TEAM_KEYS).forEach(k=>{ if(allowed(k) && ser(o[k])!==ser(D[k])) out.push(`${TEAM_KEYS[k]} edited`); });
   return [...new Set(out)];
 }
+/* Unpublished changes: saved on this device after every change (they survive a reload or a
+   closed tab), shown in a bright bar with a big Publish button, and a reminder every 2 minutes. */
+let dirtySince = null, savedAt = null;
 function markDirty(){
   const dirty = isDirty(), n = dirty ? changeCount() : 0;
-  $("#dirty").hidden = !dirty; $("#dirty").textContent = "Unpublished changes";
+  $("#dirty").hidden = !dirty; $("#dirty").textContent = `⚠ ${n} not published`;
   $("#pubbar").hidden = !dirty || tab==="publish";
-  $("#pubbarText").textContent = dirty ? `${n} unpublished ${n===1?"change":"changes"}` : "";
+  $("#pubbarText").textContent = dirty ? `⚠ ${n} ${n===1?"change is":"changes are"} NOT on the site yet` : "";
   store.set(draftKey(), dirty ? JSON.stringify({base:ORIGINAL, data:JSON.stringify(D)}) : null);
+  if(dirty){ savedAt = new Date(); dirtySince ||= Date.now(); } else dirtySince = null;
+  const sub = $("#pubbarSub");
+  if(sub) sub.textContent = dirty ? `Saved on this device at ${savedAt.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"})}, so nothing is lost if you reload. Tap Publish to show it to everyone.` : "";
   return dirty;
 }
+setInterval(() => {
+  if(!dirtySince || !isDirty()) return;
+  if(Date.now() - dirtySince < 120000) return;
+  const bar = $("#pubbar"); if(!bar || bar.hidden) return;
+  bar.classList.remove("remind"); void bar.offsetWidth; bar.classList.add("remind");   // flash to remind
+}, 120000);
+window.addEventListener("beforeunload", e => { if(D && isDirty()){ e.preventDefault(); e.returnValue = ""; } });
 
 /* ---------- publishing ---------- */
 async function publish(statusEl, btn){
