@@ -218,11 +218,25 @@ function viewVolley(){
   ${teamSportBody("volleyball","volleyballFixtures",teams,D.volleyball.map(t=>t.name))}
   ${qrBlock("volleyball","Volleyball")}`;
 }
+/* Matches still to play, grouped: on court now, time passed with no result, then each time slot. */
+function playBlocks(ms){
+  if(!ms.length) return `<div class="note">All matches played.</div>`;
+  const d = new Date(), now = d.getHours()*60 + d.getMinutes(), LEN = 20;
+  const sorted = ms.slice().sort((x,y)=>byTime(x,y) || (+x.court||0)-(+y.court||0));
+  const when = m => m.date===todayISO ? toMin(m.time) : m.date<todayISO ? -1 : 99999;
+  const on = sorted.filter(m=>when(m)<=now && now<when(m)+LEN), late = sorted.filter(m=>when(m)+LEN<=now), next = sorted.filter(m=>when(m)>now);
+  const block = (title, sub, list, cls="") => list.length ? `<section class="day ${cls}"><div class="day-h"><span class="d">${title}</span>${sub?`<span>${sub}</span>`:""}<span class="n">${list.length} ${list.length===1?"match":"matches"}</span></div>${list.map(m=>matchRow(m)).join("")}</section>` : "";
+  const slots = {}; next.forEach(m => (slots[`${m.date}|${m.time}`] ||= []).push(m));
+  return block("On court now", "", on, "is-today") + block("Waiting", "time has passed, no result yet", late)
+    + Object.entries(slots).map(([k,l],i) => block(i===0?"Next":esc(l[0].time), i===0?esc(l[0].time):"", l)).join("");
+}
 function viewBadminton(){
   const all = MATCHES.filter(m=>m.sport==="badminton");
   const evs = ["MS","WS","MD","WD"].filter(k=>all.some(m=>m.tag===k));
   const ev = evs.includes(filter.badminton) ? filter.badminton : "all";
   const list = all.filter(m=>ev==="all"||m.tag===ev);
+  const toPlay = list.filter(m=>!Fest.hasWinner(m) && !/^no show/i.test(String(m.result||"").trim()));
+  const bview = filter.bview || (toPlay.length ? "toplay" : "all");
   const chips = ["all",...evs].map(k=>`<button class="chip" data-f="badminton" data-v="${k}" aria-pressed="${ev===k}">${k==="all"?"All events":TT_EVENTS[k]}</button>`).join("");
   const players = {};
   D.badminton.forEach(r => [r.a,r.b].forEach(p => { if(p && !isTBD(p)) (players[r.event] ||= new Set()).add(p); }));
@@ -246,7 +260,11 @@ function viewBadminton(){
     });
   }).join("");
   const body = all.length
-    ? `<section class="sec"><div class="sec-h"><h3>Fixtures</h3><span>In order of play · “Winner Group A” and similar fill in by themselves</span></div><div class="chips">${chips}</div>${dayBlocks(list)}</section>
+    ? `<section class="sec"><div class="sec-h"><h3>Fixtures</h3><span>“Winner Group A” and similar fill in by themselves</span></div>
+       <div class="chips">${chips}</div>
+       <div class="chips" style="margin-top:8px">${[["toplay",`Matches to play (${toPlay.length})`],["all","All fixtures &amp; results"]].map(([k,l])=>`<button class="chip" data-f="bview" data-v="${k}" aria-pressed="${bview===k}">${l}</button>`).join("")}
+         <a class="chip" href="badminton-remaining.html" target="_blank" rel="noopener" style="text-decoration:none">TV screen: to play ↗</a><a class="chip" href="badminton-screen.html" target="_blank" rel="noopener" style="text-decoration:none">TV screen: courts ↗</a></div>
+       ${bview==="toplay" ? playBlocks(toPlay) : dayBlocks(list)}</section>
        ${tables?`<section class="sec"><div class="sec-h"><h3>Groups &amp; standings</h3><span>Win = 1 point. If two are level, the winner of their match goes higher.</span></div><div class="grid">${tables}</div></section>`:""}
        ${teams?`<section class="sec"><div class="sec-h"><h3>Players &amp; pairs</h3></div><div class="grid">${teams}</div></section>`:""}`
     : `<div class="soon"><h3>Fixtures coming soon</h3><p>Match times and players will be posted here once they are ready.</p></div>`;

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matches to play · Badminton · CSG Sports Fest 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0a14;--panel:#1b1426;--line:#33264a;--text:#f6f1fb;--muted:#b3a6c4;--accent:#c58ae6;--live:#2fd27a;--late:#ff9a6b;--MS:#4ea3ff;--WS:#ff7ab6;--WD:#ffb84d;--MD:#57d9a3}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:500 18px/1.3 "Baloo 2",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:12px 28px;flex-wrap:wrap;padding:18px 32px;background:linear-gradient(90deg,#2a1640,#0d0a14);border-bottom:2px solid var(--line)}
+header h1{margin:0;font-size:2.4rem;line-height:1;font-weight:800}
+header h1 span{color:var(--accent)}
+.count{display:flex;gap:10px;flex-wrap:wrap}
+.count div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 14px;text-align:center}
+.count b{display:block;font-size:1.7rem;line-height:1.1}
+.count small{color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.06em}
+.clock{margin-left:auto;text-align:right}
+.clock b{display:block;font-size:2.4rem;line-height:1;font-variant-numeric:tabular-nums}
+.clock small{color:var(--muted);font-size:.85rem}
+.filters{display:flex;gap:8px;flex-wrap:wrap;padding:12px 32px 0}
+.filters button{font:inherit;font-weight:700;font-size:.95rem;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:99px;padding:4px 16px;cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--accent);color:#1b0b28;border-color:var(--accent)}
+main{padding:8px 32px 48px}
+.slot{margin-top:20px}
+.slot h2{display:flex;align-items:baseline;gap:14px;margin:0 0 10px;font-size:1.6rem;font-weight:800}
+.slot h2 small{font-size:1rem;color:var(--muted);font-weight:600}
+.slot.now h2{color:var(--live)}
+.slot.late h2{color:var(--late)}
+.tag{font-size:.8rem;font-weight:800;padding:2px 10px;border-radius:99px;text-transform:uppercase;letter-spacing:.05em}
+.now .tag{background:var(--live);color:#062814}
+.late .tag{background:var(--late);color:#3a1300}
+.next .tag{background:var(--accent);color:#1b0b28}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-left:8px solid var(--ev,var(--accent));border-radius:16px;padding:12px 16px;display:grid;gap:4px}
+.now .card{box-shadow:0 0 0 2px var(--live)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.court{font-size:1.5rem;font-weight:800}
+.ev{font-size:.85rem;font-weight:800;color:var(--ev,var(--accent))}
+.p{font-size:1.3rem;font-weight:700;line-height:1.15}
+.tbd{color:var(--muted);font-style:italic;font-weight:600}
+.vs{color:var(--muted);font-size:.85rem}
+.meta{color:var(--muted);font-size:.9rem}
+.empty{margin:60px auto;text-align:center;font-size:2rem;color:var(--muted)}
+footer{color:var(--muted);font-size:.85rem;text-align:center;padding:12px 0 24px}
+footer a{color:var(--accent)}
+@media (max-width:700px){header{padding:14px}header h1{font-size:1.6rem}main,.filters{padding-left:14px;padding-right:14px}.clock b{font-size:1.6rem}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Matches to play · <span>Badminton</span></h1>
+  <div class="count" id="count"></div>
+  <div class="clock"><b id="clock">--:--</b><small id="stamp"></small></div>
+</header>
+<div class="filters" id="filters"></div>
+<main id="main"></main>
+<footer>Eagles Sports Arena · Report to your court 10 minutes before your time · Updates by itself every minute · <a href="https://shrikantfte-coder.github.io/csg-sports-fest-2026/#badminton">Full fixtures &amp; results</a></footer>
+<script>
+/* Shared logic for the CSG Sports Fest site and the admin page.
+   - Fills "Winner of M01" style slots from the winners already entered.
+   - Fills "1st / 2nd in Round Robin" once the carrom round robin is complete.
+   - Fills badminton "Winner Group A" / "Runner-up Group B" / "3rd Place Group A" / "Winner SF Group 1" slots.
+   - Builds standings tables and finds champions from match winners.
+   A match stores its winner as "a" (team/player 1), "b" (team/player 2) or "draw". */
+window.Fest = (() => {
+  const norm = s => String(s ?? "").toLowerCase().replace(/[^\p{L}\p{N}\p{M}]/gu, "").replace(/h/g, "");
+  // Group ids ("A", "H", "1", "SF 1") are compared without the name rules above ("H" must not become "").
+  const gkey = s => String(s ?? "").toLowerCase().replace(/\s+/g, "");
+  const isTBD = s => /^(winner of|loser of|1st in|2nd in|3rd in|4th in)\b|^(winner|runner-up|3rd place)\s+(sf\s+)?group\s/i.test(String(s ?? "").trim());
+  const PLACES = { "winner": 0, "runner-up": 1, "3rd place": 2 };
+  const LISTS = ["tt", "carrom", "chess", "cricketFixtures", "volleyballFixtures", "badminton"];
+  const POINTS = {
+    tt: { w: 1, d: 0, l: 0 },
+    carrom: { w: 2, d: 1, l: 0 },
+    chess: { w: 1, d: 0.5, l: 0 },
+    cricketFixtures: { w: 2, d: 1, l: 0 },
+    volleyballFixtures: { w: 2, d: 0, l: 0 },
+    badminton: { w: 1, d: 0, l: 0 },
+  };
+  const idOf = (key, r) => key === "chess" ? String(r.no ?? "") : String(r.id ?? "");
+  const stageOf = (key, r) => String((key === "tt" || key === "badminton" ? (r.stage || "League") : key === "carrom" || key === "chess" ? r.round : r.stage) || "").trim();
+  const isFinal = (key, r) => /^final$/i.test(stageOf(key, r));
+  const isKnockout = (key, r) => /final|semi|quarter|knock|qualif|elimin|^r\d$|^sf$|^qf$/i.test(stageOf(key, r)) && !/^rr$|round robin/i.test(stageOf(key, r));
+  const isRR = (key, r) => key === "carrom" && /^(rr|round robin)$/i.test(stageOf(key, r));
+  const hasWinner = r => r.winner === "a" || r.winner === "b" || r.winner === "draw";
+
+  // A match counts only when both sides are real names and a winner is set.
+  const decided = m => hasWinner(m) && !!m.A && !!m.B && !isTBD(m.A) && !isTBD(m.B);
+
+  function table(matches, participants = [], pts = { w: 1, d: 0.5, l: 0 }) {
+    const rows = new Map();
+    const row = n => {
+      const k = norm(n);
+      if (!rows.has(k)) rows.set(k, { name: n, p: 0, w: 0, d: 0, l: 0, pts: 0 });
+      return rows.get(k);
+    };
+    participants.forEach(row);
+    matches.forEach(m => {
+      if (!m.A || !m.B || isTBD(m.A) || isTBD(m.B)) return;
+      const a = row(m.A), b = row(m.B);
+      if (!decided(m)) return;
+      if (m.winner === "draw") { a.p++; b.p++; a.d++; b.d++; a.pts += pts.d; b.pts += pts.d; return; }
+      const W = m.winner === "a" ? a : b, L = m.winner === "a" ? b : a;
+      W.p++; L.p++; W.w++; L.l++; W.pts += pts.w; L.pts += pts.l;
+    });
+    return [...rows.values()].sort((x, y) => y.pts - x.pts || y.w - x.w || x.l - y.l || x.name.localeCompare(y.name));
+  }
+
+  // Group table with places (used by badminton groups). Players level on points are split by
+  // their head-to-head result when exactly two are level; three or more level stay unsettled
+  // (row.firm = false), so the organiser types the name in. complete = every match has a winner.
+  function rank(matches, participants = [], pts = { w: 1, d: 0, l: 0 }) {
+    // A match marked "No show by both" (and no winner) counts for nobody and doesn't hold the group up.
+    matches = matches.filter(m => hasWinner(m) || !/^no show/i.test(String(m.result || "").trim()));
+    const rows = table(matches, participants, pts);
+    const complete = matches.length > 0 && matches.every(decided);
+    const h2h = (x, y) => {
+      const m = matches.find(m => decided(m) && m.winner !== "draw" &&
+        ((norm(m.A) === norm(x.name) && norm(m.B) === norm(y.name)) || (norm(m.A) === norm(y.name) && norm(m.B) === norm(x.name))));
+      return m ? norm(m.winner === "a" ? m.A : m.B) : null;
+    };
+    for (let i = 0; i < rows.length;) {
+      let j = i; while (j + 1 < rows.length && rows[j + 1].pts === rows[i].pts) j++;
+      const size = j - i + 1;
+      if (size === 2) {
+        const w = h2h(rows[i], rows[j]);
+        if (w && w === norm(rows[j].name)) [rows[i], rows[j]] = [rows[j], rows[i]];
+        rows[i].firm = rows[j].firm = complete && !!w;
+      } else for (let k = i; k <= j; k++) rows[k].firm = complete && size === 1;
+      i = j + 1;
+    }
+    return { rows, complete };
+  }
+
+  function resolve(D) {
+    const lists = {};
+    let rr = null;
+    LISTS.forEach(key => {
+      const raw = D[key] || [];
+      const byId = new Map(raw.map(r => [norm(idOf(key, r)), r]));
+      let rrState = null, rrBusy = false;
+      const rrTable = () => {
+        if (rrState || rrBusy) return rrState;
+        rrBusy = true;
+        const ms = raw.filter(r => isRR(key, r)).map(r => ({ ...r, A: name(r.a), B: name(r.b) }));
+        const known = ms.filter(m => !isTBD(m.A) && !isTBD(m.B));
+        const rows = table(ms, [], POINTS[key]);
+        const complete = ms.length > 0 && ms.every(decided);
+        // 1st and 2nd are only filled in when nobody is level on points with 2nd place.
+        const settled = complete && (rows.length < 3 || rows[1].pts > rows[2].pts);
+        rrState = { rows, complete, settled, any: known.length > 0, matches: ms };
+        rrBusy = false;
+        return rrState;
+      };
+      const ranks = new Map();   // one table per event + group, worked out once
+      const groupRank = (ev, g, depth) => {
+        const k = ev + "|" + gkey(g);
+        if (ranks.has(k)) return ranks.get(k) || { rows: [], complete: false };
+        ranks.set(k, null);   // guards against a group that refers to itself
+        const ms = raw.filter(r => String(r.event || "") === ev && gkey(r.group) === gkey(g))
+          .map(r => ({ ...r, A: name(r.a, depth + 1, r), B: name(r.b, depth + 1, r) }));
+        const t = rank(ms, [], POINTS[key]);
+        ranks.set(k, t);
+        return t;
+      };
+      function name(s, depth = 0, row = {}) {
+        s = String(s ?? "").trim();
+        if (depth > 30) return s;
+        let g = /^(winner|runner-up|3rd place)\s+(sf\s+)?group\s+(\S+)$/i.exec(s);
+        if (g) {
+          // Badminton style "Winner Group A", "Runner-up Group B", "3rd Place Group A", "Winner SF Group 1",
+          // looked up within the same event (WS, WD ...).
+          const t = groupRank(String(row.event || ""), (g[2] ? "SF " : "") + g[3], depth);
+          const r = t.rows[PLACES[g[1].toLowerCase()]];
+          return r && r.firm ? r.name : s;
+        }
+        let m = /^(winner|loser) of\s+(.+)$/i.exec(s);
+        if (m) {
+          const r = byId.get(norm(m[2]));
+          if (!r || (r.winner !== "a" && r.winner !== "b")) return s;
+          const loser = r.winner === "a" ? "b" : "a";
+          const want = m[1].toLowerCase() === "winner" ? r.winner : loser;
+          const next = name(r[want], depth + 1, r);
+          const other = name(r[want === "a" ? "b" : "a"], depth + 1, r);
+          return isTBD(next) || isTBD(other) ? s : next;
+        }
+        m = /^(1st|2nd|3rd|4th)\s+in\s+(group\s+\S+)$/i.exec(s);
+        if (m) {
+          // Group stage (e.g. volleyball "Group A"): filled in once every group match has a winner
+          // and nobody is level on points with that place.
+          const g = norm(m[2]);
+          const ms = raw.filter(r => norm(stageOf(key, r)) === g).map(r => ({ ...r, A: r.a, B: r.b }));
+          const rows = table(ms, [], POINTS[key]);
+          const i = parseInt(m[1], 10) - 1;
+          const clear = rows[i] && (!rows[i - 1] || rows[i - 1].pts > rows[i].pts) && (!rows[i + 1] || rows[i + 1].pts < rows[i].pts);
+          return ms.length && ms.every(decided) && clear ? rows[i].name : s;
+        }
+        m = /^(1st|2nd)\s+in\s+round\s*robin$/i.exec(s);
+        if (m) {
+          const t = rrTable();
+          if (!t || !t.settled) return s;
+          const row = t.rows[m[1].toLowerCase() === "1st" ? 0 : 1];
+          return row ? row.name : s;
+        }
+        return s;
+      }
+      lists[key] = raw.map((r, i) => ({ ...r, idx: i, A: name(r.a, 0, r), B: name(r.b, 0, r) }));
+      if (key === "carrom") rr = rrTable();
+    });
+    const champions = [];
+    LISTS.forEach(key => lists[key].forEach(r => {
+      if (isFinal(key, r) && decided(r) && r.winner !== "draw") {
+        champions.push({ key, event: key === "tt" || key === "badminton" ? r.event : "", name: r.winner === "a" ? r.A : r.B });
+      }
+    }));
+    return { lists, rr, champions };
+  }
+
+  // Players who only ever meet each other form one pool (used for table tennis league groups).
+  function pools(matches) {
+    const parent = new Map();
+    const find = x => { while (parent.get(x) !== x) x = parent.get(x); return x; };
+    const order = [];
+    matches.forEach(m => {
+      if (!m.A || !m.B || isTBD(m.A) || isTBD(m.B)) return;
+      const a = norm(m.A), b = norm(m.B);
+      [a, b].forEach(k => { if (!parent.has(k)) { parent.set(k, k); order.push(k); } });
+      const ra = find(a), rb = find(b);
+      if (ra !== rb) parent.set(rb, ra);
+    });
+    const groups = new Map();
+    order.forEach(k => { const r = find(k); if (!groups.has(r)) groups.set(r, new Set()); groups.get(r).add(k); });
+    return [...groups.values()].map(set => matches.filter(m => set.has(norm(m.A)) || set.has(norm(m.B))));
+  }
+
+  return { norm, gkey, isTBD, decided, hasWinner, resolve, table, rank, pools, POINTS, LISTS, isFinal, isKnockout, stageOf, idOf };
+})();
+
+</script>
+<script>
+const SNAPSHOT = [{"id":"MS11","date":"2026-12-06","time":"9:00 AM","court":"6","event":"MS","stage":"League","group":"F","round":"Rd 1","a":"Shrikant Hogtapur","b":"Maheshgowda"},{"id":"MS53","date":"2026-12-06","time":"9:00 AM","court":"7","event":"MS","stage":"League","group":"I","round":"Rd 3","a":"Mukesh Ranjan Pattanayak","b":"VN Dama","winner":"b"},{"id":"MS19","date":"2026-12-06","time":"9:20 AM","court":"1","event":"MS","stage":"League","group":"A","round":"Rd 2","a":"Punith Kumar K","b":"Vijaykumar","result":"Walkover","winner":"b"},{"id":"MS32","date":"2026-12-06","time":"9:20 AM","court":"2","event":"MS","stage":"League","group":"G","round":"Rd 2","a":"Rakesh G M","b":"Sreekrishna KH"},{"id":"MS34","date":"2026-12-06","time":"9:20 AM","court":"3","event":"MS","stage":"League","group":"H","round":"Rd 2","a":"Rakshith Gowda D P","b":"Kumarswamy H R","winner":"a","result":"15-4, 15-4"},{"id":"MS42","date":"2026-12-06","time":"9:20 AM","court":"4","event":"MS","stage":"League","group":"C","round":"Rd 3","a":"Sadik","b":"Venkat E","winner":"b","result":"12-15, 13-15, 12-15"},{"id":"MS43","date":"2026-12-06","time":"9:20 AM","court":"5","event":"MS","stage":"League","group":"D","round":"Rd 3","a":"Vinay A N","b":"Prajit Banerjee"},{"id":"MS39","date":"2026-12-06","time":"9:40 AM","court":"5","event":"MS","stage":"League","group":"B","round":"Rd 3","a":"Diwakar","b":"Keerthan Chandra M","winner":"a","result":"15-13, 15-11"},{"id":"MS40","date":"2026-12-06","time":"9:40 AM","court":"6","event":"MS","stage":"League","group":"B","round":"Rd 3","a":"Manjesh Kumar K","b":"Shrihari R","winner":"b","result":"12-15, 3-15"},{"id":"MS47","date":"2026-12-06","time":"9:40 AM","court":"7","event":"MS","stage":"League","group":"F","round":"Rd 3","a":"Shrikant Hogtapur","b":"Pramodh","winner":"b","result":"7-15, 7-15"},{"id":"MS08","date":"2026-12-06","time":"10:00 AM","court":"2","event":"MS","stage":"League","group":"D","round":"Rd 1","a":"Arvind","b":"Prajit Banerjee"},{"id":"MS13","date":"2026-12-06","time":"10:00 AM","court":"3","event":"MS","stage":"League","group":"G","round":"Rd 1","a":"Santhosh Kumbar","b":"Rakesh G M","winner":"a"},{"id":"MS14","date":"2026-12-06","time":"10:00 AM","court":"4","event":"MS","stage":"League","group":"G","round":"Rd 1","a":"Dayasagar","b":"Sreekrishna KH","winner":"a"},{"id":"MS37","date":"2026-12-06","time":"10:00 AM","court":"5","event":"MS","stage":"League","group":"A","round":"Rd 3","a":"Punith Kumar K","b":"Hanumantha T P","result":"Walkover","winner":"b"},{"id":"MS51","date":"2026-12-06","time":"10:00 AM","court":"6","event":"MS","stage":"League","group":"H","round":"Rd 3","a":"Raghupathi","b":"Kumarswamy H R","result":"Walkover","winner":"b"},{"id":"MS10","date":"2026-12-06","time":"10:20 AM","court":"3","event":"MS","stage":"League","group":"E","round":"Rd 1","a":"Gurupadappa V P","b":"P Narendra Choudry","winner":"b","result":"10-15, 13-15, 11-15"},{"id":"MS24","date":"2026-12-06","time":"10:20 AM","court":"4","event":"MS","stage":"League","group":"C","round":"Rd 2","a":"Sadik","b":"Bhuvan Shetty"},{"id":"MS29","date":"2026-12-06","time":"10:20 AM","court":"5","event":"MS","stage":"League","group":"F","round":"Rd 2","a":"Shrikant Hogtapur","b":"Naveen Kattimani"},{"id":"MS30","date":"2026-12-06","time":"10:20 AM","court":"6","event":"MS","stage":"League","group":"F","round":"Rd 2","a":"Maheshgowda","b":"Pramodh","winner":"b","result":"6-15, 6-15"},{"id":"MS36","date":"2026-12-06","time":"10:20 AM","court":"7","event":"MS","stage":"League","group":"I","round":"Rd 2","a":"Chethan Kumar S","b":"VN Dama","winner":"a","result":"15-14, 15-12"},{"id":"MS01","date":"2026-12-06","time":"10:40 AM","court":"3","event":"MS","stage":"League","group":"A","round":"Rd 1","a":"Punith Kumar K","b":"Karthik L","result":"No show by both"},{"id":"MS02","date":"2026-12-06","time":"10:40 AM","court":"4","event":"MS","stage":"League","group":"A","round":"Rd 1","a":"Vijaykumar","b":"Hanumantha T P","winner":"b","result":"8-15, 13-15"},{"id":"MS15","date":"2026-12-06","time":"10:40 AM","court":"5","event":"MS","stage":"League","group":"H","round":"Rd 1","a":"Raghupathi","b":"Rakshith Gowda D P","result":"Walkover","winner":"b"},{"id":"MS23","date":"2026-12-06","time":"10:40 AM","court":"6","event":"MS","stage":"League","group":"C","round":"Rd 2","a":"Srikanth M R","b":"Venkat E","result":"Walkover"},{"id":"MS26","date":"2026-12-06","time":"10:40 AM","court":"7","event":"MS","stage":"League","group":"D","round":"Rd 2","a":"Kartik D Narayanpur","b":"Prajit Banerjee"},{"id":"MS04","date":"2026-12-06","time":"11:00 AM","court":"2","event":"MS","stage":"League","group":"B","round":"Rd 1","a":"Shrihari R","b":"Keerthan Chandra M","winner":"b","result":"7-15, 4-17"},{"id":"MS03","date":"2026-12-06","time":"11:20 AM","court":"1","event":"MS","stage":"League","group":"B","round":"Rd 1","a":"Diwakar","b":"Manjesh Kumar K","winner":"a","result":"15-4, 15-8"},{"id":"MS05","date":"2026-12-06","time":"11:20 AM","court":"2","event":"MS","stage":"League","group":"C","round":"Rd 1","a":"Srikanth M R","b":"Sadik","result":"Walkover"},{"id":"MS16","date":"2026-12-06","time":"11:20 AM","court":"3","event":"MS","stage":"League","group":"H","round":"Rd 1","a":"Santhosh P","b":"Kumarswamy H R","winner":"a","result":"Walkover"},{"id":"MS18","date":"2026-12-06","time":"11:20 AM","court":"4","event":"MS","stage":"League","group":"I","round":"Rd 1","a":"Rohankumar","b":"VN Dama","winner":"b","result":"11-15, 9-15"},{"id":"MS20","date":"2026-12-06","time":"11:20 AM","court":"5","event":"MS","stage":"League","group":"A","round":"Rd 2","a":"Karthik L","b":"Hanumantha T P","result":"Walkover","winner":"b"},{"id":"MS27","date":"2026-12-06","time":"11:20 AM","court":"6","event":"MS","stage":"League","group":"E","round":"Rd 2","a":"Shrikant Bhajantri","b":"Gurupadappa V P","winner":"a","result":"15-8, 15-12"},{"id":"MS44","date":"2026-12-06","time":"11:20 AM","court":"7","event":"MS","stage":"League","group":"D","round":"Rd 3","a":"Kartik D Narayanpur","b":"Arvind"},{"id":"MS06","date":"2026-12-06","time":"11:40 AM","court":"2","event":"MS","stage":"League","group":"C","round":"Rd 1","a":"Venkat E","b":"Bhuvan Shetty","winner":"b","result":"2-15, 0-15"},{"id":"MS17","date":"2026-12-06","time":"11:40 AM","court":"3","event":"MS","stage":"League","group":"I","round":"Rd 1","a":"Mukesh Ranjan Pattanayak","b":"Chethan Kumar S","winner":"b"},{"id":"MS28","date":"2026-12-06","time":"11:40 AM","court":"4","event":"MS","stage":"League","group":"E","round":"Rd 2","a":"Pavan A S","b":"P Narendra Choudry"},{"id":"MS31","date":"2026-12-06","time":"11:40 AM","court":"5","event":"MS","stage":"League","group":"G","round":"Rd 2","a":"Santhosh Kumbar","b":"Dayasagar","winner":"a","result":"15-4, 15-6"},{"id":"MS48","date":"2026-12-06","time":"11:40 AM","court":"6","event":"MS","stage":"League","group":"F","round":"Rd 3","a":"Maheshgowda","b":"Naveen Kattimani","winner":"b","result":"7-15, 8-15"},{"id":"MS07","date":"2026-12-06","time":"12:20 PM","court":"1","event":"MS","stage":"League","group":"D","round":"Rd 1","a":"Vinay A N","b":"Kartik D Narayanpur","winner":"a","result":"15-5, 15-2"},{"id":"MS21","date":"2026-12-06","time":"12:20 PM","court":"2","event":"MS","stage":"League","group":"B","round":"Rd 2","a":"Diwakar","b":"Shrihari R","winner":"a","result":"15-8, 15-10"},{"id":"MS22","date":"2026-12-06","time":"12:20 PM","court":"3","event":"MS","stage":"League","group":"B","round":"Rd 2","a":"Manjesh Kumar K","b":"Keerthan Chandra M","winner":"b","result":"8-15, 6-15"},{"id":"MS35","date":"2026-12-06","time":"12:20 PM","court":"4","event":"MS","stage":"League","group":"I","round":"Rd 2","a":"Mukesh Ranjan Pattanayak","b":"Rohankumar","winner":"b"},{"id":"MS38","date":"2026-12-06","time":"12:20 PM","court":"5","event":"MS","stage":"League","group":"A","round":"Rd 3","a":"Karthik L","b":"Vijaykumar","result":"Walkover","winner":"b"},{"id":"MS50","date":"2026-12-06","time":"12:20 PM","court":"6","event":"MS","stage":"League","group":"G","round":"Rd 3","a":"Rakesh G M","b":"Dayasagar","winner":"b"},{"id":"MS52","date":"2026-12-06","time":"12:20 PM","court":"7","event":"MS","stage":"League","group":"H","round":"Rd 3","a":"Rakshith Gowda D P","b":"Santhosh P","winner":"a","result":"15-5, 15-4"},{"id":"MS12","date":"2026-12-06","time":"1:40 PM","court":"1","event":"MS","stage":"League","group":"F","round":"Rd 1","a":"Naveen Kattimani","b":"Pramodh"},{"id":"MS25","date":"2026-12-06","time":"1:40 PM","court":"2","event":"MS","stage":"League","group":"D","round":"Rd 2","a":"Vinay A N","b":"Arvind"},{"id":"MS33","date":"2026-12-06","time":"1:40 PM","court":"3","event":"MS","stage":"League","group":"H","round":"Rd 2","a":"Raghupathi","b":"Santhosh P","result":"Walkover","winner":"b"},{"id":"MS41","date":"2026-12-06","time":"1:40 PM","court":"4","event":"MS","stage":"League","group":"C","round":"Rd 3","a":"Srikanth M R","b":"Bhuvan Shetty","result":"Walkover"},{"id":"MS45","date":"2026-12-06","time":"1:40 PM","court":"5","event":"MS","stage":"League","group":"E","round":"Rd 3","a":"Shrikant Bhajantri","b":"P Narendra Choudry","winner":"a","result":"15-14, 15-1"},{"id":"MS46","date":"2026-12-06","time":"1:40 PM","court":"6","event":"MS","stage":"League","group":"E","round":"Rd 3","a":"Pavan A S","b":"Gurupadappa V P"},{"id":"MS54","date":"2026-12-06","time":"1:40 PM","court":"7","event":"MS","stage":"League","group":"I","round":"Rd 3","a":"Chethan Kumar S","b":"Rohankumar","winner":"a","result":"15-5, 15-4"},{"id":"MS49","date":"2026-12-06","time":"2:00 PM","court":"1","event":"MS","stage":"League","group":"G","round":"Rd 3","a":"Santhosh Kumbar","b":"Sreekrishna KH","winner":"a"},{"id":"MS09","date":"2026-12-06","time":"3:00 PM","court":"1","event":"MS","stage":"League","group":"E","round":"Rd 1","a":"Shrikant Bhajantri","b":"Pavan A S"},{"id":"MS56","date":"2026-12-06","time":"2:00 PM","court":"2","event":"MS","stage":"Round 2","group":"2","round":"R2 S1","a":"Winner Group C","b":"Winner Group D"},{"id":"MS60","date":"2026-12-06","time":"2:00 PM","court":"3","event":"MS","stage":"Round 2","group":"6","round":"R2 S1","a":"Winner Group I","b":"Runner-up Group H"},{"id":"MS61","date":"2026-12-06","time":"2:00 PM","court":"4","event":"MS","stage":"Round 2","group":"1","round":"R2 S2","a":"Winner Group B","b":"Runner-up Group C"},{"id":"MS63","date":"2026-12-06","time":"2:00 PM","court":"5","event":"MS","stage":"Round 2","group":"3","round":"R2 S2","a":"Winner Group F","b":"Runner-up Group A"},{"id":"MS64","date":"2026-12-06","time":"2:00 PM","court":"6","event":"MS","stage":"Round 2","group":"4","round":"R2 S2","a":"Runner-up Group B","b":"Runner-up Group F"},{"id":"MS65","date":"2026-12-06","time":"2:00 PM","court":"7","event":"MS","stage":"Round 2","group":"5","round":"R2 S2","a":"Runner-up Group I","b":"Runner-up Group D"},{"id":"MS55","date":"2026-12-06","time":"3:00 PM","court":"2","event":"MS","stage":"Round 2","group":"1","round":"R2 S1","a":"Winner Group A","b":"Winner Group B"},{"id":"MS58","date":"2026-12-06","time":"3:00 PM","court":"3","event":"MS","stage":"Round 2","group":"4","round":"R2 S1","a":"Winner Group G","b":"Runner-up Group B"},{"id":"MS71","date":"2026-12-06","time":"3:00 PM","court":"4","event":"MS","stage":"Round 2","group":"5","round":"R2 S3","a":"Winner Group H","b":"Runner-up Group D"},{"id":"MS72","date":"2026-12-06","time":"3:00 PM","court":"5","event":"MS","stage":"Round 2","group":"6","round":"R2 S3","a":"Winner Group I","b":"Runner-up Group G"},{"id":"MS59","date":"2026-12-06","time":"3:40 PM","court":"1","event":"MS","stage":"Round 2","group":"5","round":"R2 S1","a":"Winner Group H","b":"Runner-up Group I"},{"id":"MS62","date":"2026-12-06","time":"3:40 PM","court":"2","event":"MS","stage":"Round 2","group":"2","round":"R2 S2","a":"Winner Group D","b":"Runner-up Group E"},{"id":"MS66","date":"2026-12-06","time":"3:40 PM","court":"3","event":"MS","stage":"Round 2","group":"6","round":"R2 S2","a":"Runner-up Group H","b":"Runner-up Group G"},{"id":"MS67","date":"2026-12-06","time":"3:40 PM","court":"4","event":"MS","stage":"Round 2","group":"1","round":"R2 S3","a":"Winner Group A","b":"Runner-up Group C"},{"id":"MS69","date":"2026-12-06","time":"3:40 PM","court":"5","event":"MS","stage":"Round 2","group":"3","round":"R2 S3","a":"Winner Group E","b":"Runner-up Group A"},{"id":"MS70","date":"2026-12-06","time":"3:40 PM","court":"6","event":"MS","stage":"Round 2","group":"4","round":"R2 S3","a":"Winner Group G","b":"Runner-up Group F"},{"id":"MS57","date":"2026-12-06","time":"4:20 PM","court":"1","event":"MS","stage":"Round 2","group":"3","round":"R2 S1","a":"Winner Group E","b":"Winner Group F"},{"id":"MS68","date":"2026-12-06","time":"4:20 PM","court":"2","event":"MS","stage":"Round 2","group":"2","round":"R2 S3","a":"Winner Group C","b":"Runner-up Group E"},{"id":"MS76","date":"2026-12-06","time":"4:20 PM","court":"3","event":"MS","stage":"SF Group","group":"SF 2","round":"SF S2","a":"Winner Group 4","b":"Winner Group 6"},{"id":"MS77","date":"2026-12-06","time":"4:20 PM","court":"4","event":"MS","stage":"SF Group","group":"SF 1","round":"SF S3","a":"Winner Group 1","b":"Winner Group 5"},{"id":"MS75","date":"2026-12-06","time":"4:40 PM","court":"1","event":"MS","stage":"SF Group","group":"SF 1","round":"SF S2","a":"Winner Group 3","b":"Winner Group 5"},{"id":"MS78","date":"2026-12-06","time":"4:40 PM","court":"2","event":"MS","stage":"SF Group","group":"SF 2","round":"SF S3","a":"Winner Group 2","b":"Winner Group 6"},{"id":"MS73","date":"2026-12-06","time":"5:00 PM","court":"1","event":"MS","stage":"SF Group","group":"SF 1","round":"SF S1","a":"Winner Group 1","b":"Winner Group 3"},{"id":"MS74","date":"2026-12-06","time":"5:00 PM","court":"2","event":"MS","stage":"SF Group","group":"SF 2","round":"SF S1","a":"Winner Group 2","b":"Winner Group 4"},{"id":"MS79","date":"2026-12-06","time":"5:40 PM","court":"1","event":"MS","stage":"Final","group":"","round":"","a":"Winner SF Group 1","b":"Winner SF Group 2"},{"id":"WD01","date":"2026-12-06","time":"9:00 AM","court":"7","event":"WD","stage":"League","group":"A","round":"Rd 1","a":"Shakti (Suchitra V & Aishwaryalaxmi Kambalimath)","b":"KPL (Kavyashree D & Prajna Das)"},{"id":"WD02","date":"2026-12-06","time":"9:20 AM","court":"6","event":"WD","stage":"League","group":"A","round":"Rd 1","a":"Titans (Gayithri & Nischitha)","b":"Racket Royals (Varsha B S & Prathiba)"},{"id":"WD06","date":"2026-12-06","time":"9:20 AM","court":"7","event":"WD","stage":"League","group":"B","round":"Rd 2","a":"KS (Kavya T S & Sneha J S)","b":"Kaveri's (Shruthi Kashyap & Pushpalatha C)"},{"id":"WD05","date":"2026-12-06","time":"10:00 AM","court":"5","event":"WD","stage":"League","group":"A","round":"Rd 2","a":"Titans (Gayithri & Nischitha)","b":"KPL (Kavyashree D & Prajna Das)"},{"id":"WD07","date":"2026-12-06","time":"10:40 AM","court":"5","event":"WD","stage":"League","group":"A","round":"Rd 3","a":"Shakti (Suchitra V & Aishwaryalaxmi Kambalimath)","b":"Titans (Gayithri & Nischitha)"},{"id":"WD09","date":"2026-12-06","time":"10:40 AM","court":"6","event":"WD","stage":"League","group":"B","round":"Rd 3","a":"Vidha (Vinutha L & Dhanushree)","b":"Kaveri's (Shruthi Kashyap & Pushpalatha C)"},{"id":"WD04","date":"2026-12-06","time":"11:20 AM","court":"7","event":"WD","stage":"League","group":"A","round":"Rd 2","a":"Shakti (Suchitra V & Aishwaryalaxmi Kambalimath)","b":"Racket Royals (Varsha B S & Prathiba)"},{"id":"WD03","date":"2026-12-06","time":"11:40 AM","court":"6","event":"WD","stage":"League","group":"B","round":"Rd 1","a":"KS (Kavya T S & Sneha J S)","b":"Vidha (Vinutha L & Dhanushree)"},{"id":"WD08","date":"2026-12-06","time":"12:40 PM","court":"5","event":"WD","stage":"League","group":"A","round":"Rd 3","a":"Racket Royals (Varsha B S & Prathiba)","b":"KPL (Kavyashree D & Prajna Das)"},{"id":"WD15","date":"2026-12-06","time":"12:00 PM","court":"6","event":"WD","stage":"SF Group","group":"SF 2","round":"Set 3","a":"Winner Group B","b":"3rd Place Group B"},{"id":"WD11","date":"2026-12-06","time":"1:40 PM","court":"4","event":"WD","stage":"SF Group","group":"SF 2","round":"Set 1","a":"Winner Group B","b":"Runner-up Group A"},{"id":"WD12","date":"2026-12-06","time":"1:40 PM","court":"5","event":"WD","stage":"SF Group","group":"SF 1","round":"Set 2","a":"Runner-up Group B","b":"3rd Place Group A"},{"id":"WD10","date":"2026-12-06","time":"2:20 PM","court":"4","event":"WD","stage":"SF Group","group":"SF 1","round":"Set 1","a":"Winner Group A","b":"Runner-up Group B"},{"id":"WD13","date":"2026-12-06","time":"2:20 PM","court":"5","event":"WD","stage":"SF Group","group":"SF 2","round":"Set 2","a":"Runner-up Group A","b":"3rd Place Group B"},{"id":"WD14","date":"2026-12-06","time":"3:20 PM","court":"7","event":"WD","stage":"SF Group","group":"SF 1","round":"Set 3","a":"Winner Group A","b":"3rd Place Group A"},{"id":"WD16","date":"2026-12-06","time":"5:40 PM","court":"2","event":"WD","stage":"Final","group":"","round":"","a":"Winner SF Group 1","b":"Winner SF Group 2"},{"id":"WS16","date":"2026-12-06","time":"10:00 AM","court":"6","event":"WS","stage":"League","group":"B","round":"Rd 4","a":"Varsha B S","b":"Suchitra V","winner":"b","result":"4-15, 9-15"},{"id":"WS19","date":"2026-12-06","time":"10:00 AM","court":"7","event":"WS","stage":"League","group":"B","round":"Rd 5","a":"Nishkala D","b":"Shruthi Kashyap","winner":"a","result":"Walkover"},{"id":"WS18","date":"2026-12-06","time":"10:40 AM","court":"7","event":"WS","stage":"League","group":"B","round":"Rd 5","a":"Varsha B S","b":"Prathiba","winner":"b","result":"13-15, 7-15, 6-15"},{"id":"WS06","date":"2026-12-06","time":"11:00 AM","court":"6","event":"WS","stage":"League","group":"A","round":"Rd 2","a":"Teju G H","b":"Sneha","winner":"a","result":"15-11, 15-8, 15-12"},{"id":"WS08","date":"2026-12-06","time":"11:40 AM","court":"7","event":"WS","stage":"League","group":"A","round":"Rd 2","a":"Gayithri","b":"Pushpa","winner":"b","result":"2-15, 2-15"},{"id":"WS14","date":"2026-12-06","time":"12:00 PM","court":"7","event":"WS","stage":"League","group":"B","round":"Rd 3","a":"Varsha B S","b":"Nishkala D"},{"id":"WS03","date":"2026-12-06","time":"12:20 PM","court":"6","event":"WS","stage":"League","group":"A","round":"Rd 1","a":"Pushpa","b":"Nischitha N"},{"id":"WS15","date":"2026-12-06","time":"12:20 PM","court":"7","event":"WS","stage":"League","group":"B","round":"Rd 3","a":"Shruthi Kashyap","b":"Suchitra V","winner":"b","result":"Walkover"},{"id":"WS01","date":"2026-12-06","time":"12:40 PM","court":"6","event":"WS","stage":"League","group":"A","round":"Rd 1","a":"Teju G H","b":"Gayithri"},{"id":"WS02","date":"2026-12-06","time":"12:40 PM","court":"7","event":"WS","stage":"League","group":"A","round":"Rd 1","a":"Sneha","b":"Aishwaryalaxmi","winner":"b","result":"6-15, 8-15"},{"id":"WS04","date":"2026-12-06","time":"2:40 PM","court":"7","event":"WS","stage":"League","group":"B","round":"Rd 1","a":"Prathiba","b":"Shruthi Kashyap"},{"id":"WS05","date":"2026-12-06","time":"3:00 PM","court":"4","event":"WS","stage":"League","group":"B","round":"Rd 1","a":"Suchitra V","b":"Nishkala D","winner":"a","result":"15-2, 15-4"},{"id":"WS11","date":"2026-12-06","time":"3:00 PM","court":"5","event":"WS","stage":"League","group":"A","round":"Rd 3","a":"Teju G H","b":"Nischitha N","winner":"b","result":"8-15, 6-15"},{"id":"WS12","date":"2026-12-06","time":"3:00 PM","court":"6","event":"WS","stage":"League","group":"A","round":"Rd 3","a":"Sneha","b":"Pushpa"},{"id":"WS13","date":"2026-12-06","time":"3:00 PM","court":"7","event":"WS","stage":"League","group":"A","round":"Rd 3","a":"Aishwaryalaxmi","b":"Gayithri"},{"id":"WS07","date":"2026-12-06","time":"3:40 PM","court":"3","event":"WS","stage":"League","group":"A","round":"Rd 2","a":"Aishwaryalaxmi","b":"Nischitha N","winner":"a","result":"15-8, 15-12"},{"id":"WS09","date":"2026-12-06","time":"3:40 PM","court":"4","event":"WS","stage":"League","group":"B","round":"Rd 2","a":"Varsha B S","b":"Shruthi Kashyap"},{"id":"WS17","date":"2026-12-06","time":"3:40 PM","court":"5","event":"WS","stage":"League","group":"B","round":"Rd 4","a":"Nishkala D","b":"Prathiba","winner":"b","result":"8-15, 5-15"},{"id":"WS10","date":"2026-12-06","time":"4:20 PM","court":"3","event":"WS","stage":"League","group":"B","round":"Rd 2","a":"Prathiba","b":"Suchitra V","winner":"b","result":"5-15, 5-15"},{"id":"WS24","date":"2026-12-06","time":"4:00 PM","court":"7","event":"WS","stage":"SF Group","group":"SF 1","round":"Set 3","a":"Winner Group A","b":"3rd Place Group A"},{"id":"WS22","date":"2026-12-06","time":"4:40 PM","court":"4","event":"WS","stage":"SF Group","group":"SF 1","round":"Set 2","a":"Runner-up Group B","b":"3rd Place Group A"},{"id":"WS23","date":"2026-12-06","time":"4:40 PM","court":"5","event":"WS","stage":"SF Group","group":"SF 2","round":"Set 2","a":"Runner-up Group A","b":"3rd Place Group B"},{"id":"WS20","date":"2026-12-06","time":"5:00 PM","court":"3","event":"WS","stage":"SF Group","group":"SF 1","round":"Set 1","a":"Winner Group A","b":"Runner-up Group B"},{"id":"WS25","date":"2026-12-06","time":"5:00 PM","court":"4","event":"WS","stage":"SF Group","group":"SF 2","round":"Set 3","a":"Winner Group B","b":"3rd Place Group B"},{"id":"WS21","date":"2026-12-06","time":"5:20 PM","court":"3","event":"WS","stage":"SF Group","group":"SF 2","round":"Set 1","a":"Winner Group B","b":"Runner-up Group A"},{"id":"WS26","date":"2026-12-06","time":"6:00 PM","court":"2","event":"WS","stage":"Final","group":"","round":"","a":"Winner SF Group 1","b":"Winner SF Group 2"}];
+const LIVE = "https://shrikantfte-coder.github.io/csg-sports-fest-2026/data.json";
+const EV = {MS:"Men's Singles", WS:"Women's Singles", MD:"Men's Doubles", WD:"Women's Doubles"};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const toMin = t => { const m=/(\d+):(\d+)\s*(AM|PM)?/i.exec(t||""); if(!m) return 0; let h=+m[1]%12; if(!m[3]||m[3].toUpperCase()==="PM") h+=12; return h*60+ +m[2]; };
+const fmt = min => { const h=Math.floor(min/60), m=min%60; return `${(h%12)||12}:${String(m).padStart(2,"0")} ${h<12?"AM":"PM"}`; };
+const grpName = g => { g=String(g||"").trim(); return !g ? "" : /^sf/i.test(g) ? `SF Group ${g.replace(/^sf\s*/i,"")}` : /^\d+$/.test(g) ? `Round 2 Group ${g}` : `Group ${g}`; };
+const params = new URLSearchParams(location.search);
+let rows = SNAPSHOT, updated = null, live = false, ev = params.get("event") || "all";
+const LEN = 20;
+const nowMin = () => { const p = params.get("now"); if(p) return toMin(p); const d = new Date(); return d.getHours()*60 + d.getMinutes(); };
+const noShow = r => /^no show/i.test(String(r.result||"").trim());
+const side = n => Fest.isTBD(n) ? `<span class="tbd">${esc(n)}</span>` : esc(n);
+
+function render(){
+  const all = Fest.resolve({badminton: rows}).lists.badminton;
+  const left = all.filter(r => !Fest.hasWinner(r) && !noShow(r));
+  const evs = ["MS","WS","MD","WD"].filter(k => all.some(r => r.event===k));
+  if(ev!=="all" && !evs.includes(ev)) ev = "all";
+  const list = left.filter(r => ev==="all" || r.event===ev).sort((x,y) => toMin(x.time)-toMin(y.time) || (+x.court||0)-(+y.court||0));
+  const now = nowMin();
+  $("#clock").textContent = fmt(now);
+  $("#stamp").textContent = (live ? "Live" : "Saved copy") + (updated ? " · updated " + new Date(updated).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}) : "");
+  $("#count").innerHTML = [["all","Left"],...evs.map(k=>[k,k])].map(([k,l]) => `<div><b>${left.filter(r=>k==="all"||r.event===k).length}</b><small>${l}</small></div>`).join("");
+  $("#filters").innerHTML = ["all",...evs].map(k => `<button data-ev="${k}" aria-pressed="${ev===k}">${k==="all"?"All events":EV[k]}</button>`).join("");
+  if(!list.length){ $("#main").innerHTML = `<div class="empty">All matches played 🎉</div>`; return; }
+  const late = list.filter(r => toMin(r.time)+LEN <= now), on = list.filter(r => toMin(r.time)<=now && now<toMin(r.time)+LEN), next = list.filter(r => toMin(r.time)>now);
+  const slots = {};
+  next.forEach(r => (slots[r.time] ||= []).push(r));
+  const card = r => `<div class="card" style="--ev:var(--${esc(r.event)})"><div class="top"><span class="court">Court ${esc(r.court)}</span><span class="ev">${esc(r.event)} · ${esc(r.id)}</span></div>
+    <div class="p">${side(r.A)}</div><div class="vs">vs</div><div class="p">${side(r.B)}</div>
+    <div class="meta">${esc([EV[r.event], r.stage==="Final"&&!r.group?"Final":grpName(r.group), r.round].filter(Boolean).join(" · "))}${toMin(r.time)+LEN<=now?" · was "+esc(r.time):""}</div></div>`;
+  const block = (cls, title, sub, ms) => ms.length ? `<section class="slot ${cls}"><h2><span class="tag">${title}</span>${sub}<small>${ms.length} ${ms.length===1?"match":"matches"}</small></h2><div class="cards">${ms.map(card).join("")}</div></section>` : "";
+  $("#main").innerHTML =
+    block("now", "On court now", fmt(now), on) +
+    block("late", "Waiting", "time has passed, no result yet", late) +
+    Object.keys(slots).map((t,i) => block("next", i===0?"Next":"Later", esc(t), slots[t])).join("");
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-ev]"); if(b){ ev = b.dataset.ev; render(); } });
+async function refresh(){
+  try{
+    const r = await fetch(LIVE + "?v=" + Date.now(), {cache:"no-store"});
+    if(!r.ok) throw 0;
+    const d = await r.json();
+    if(Array.isArray(d.badminton) && d.badminton.length){ rows = d.badminton; updated = d.updated; live = true; }
+  }catch(_){}
+  render();
+}
+render(); refresh();
+setInterval(refresh, 60000);
+setInterval(render, 15000);
+</script>
+</body>
+</html>
