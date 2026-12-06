@@ -2538,7 +2538,8 @@
    "group": "G",
    "round": "Rd 1",
    "a": "Santhosh Kumbar",
-   "b": "Rakesh G M"
+   "b": "Rakesh G M",
+   "winner": "a"
   },
   {
    "id": "MS14",
@@ -2550,7 +2551,8 @@
    "group": "G",
    "round": "Rd 1",
    "a": "Dayasagar",
-   "b": "Sreekrishna KH"
+   "b": "Sreekrishna KH",
+   "winner": "a"
   },
   {
    "id": "MS37",
@@ -2870,7 +2872,9 @@
    "group": "G",
    "round": "Rd 2",
    "a": "Santhosh Kumbar",
-   "b": "Dayasagar"
+   "b": "Dayasagar",
+   "winner": "a",
+   "result": "15-4, 15-6"
   },
   {
    "id": "MS48",
@@ -2965,7 +2969,8 @@
    "group": "G",
    "round": "Rd 3",
    "a": "Rakesh G M",
-   "b": "Dayasagar"
+   "b": "Dayasagar",
+   "winner": "b"
   },
   {
    "id": "MS52",
@@ -3082,7 +3087,8 @@
    "group": "G",
    "round": "Rd 3",
    "a": "Santhosh Kumbar",
-   "b": "Sreekrishna KH"
+   "b": "Sreekrishna KH",
+   "winner": "a"
   },
   {
    "id": "MS09",
@@ -3925,6 +3931,6 @@
    "b": "Winner SF Group 2"
   }
  ],
- "updated": "2026-12-06T08:18:12.900Z",
+ "updated": "2026-12-06T08:20:19.701Z",
  "festDates": "23 Nov – 12 Dec 2026"
 }
