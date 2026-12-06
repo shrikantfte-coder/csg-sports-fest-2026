@@ -2776,7 +2776,9 @@
    "group": "I",
    "round": "Rd 1",
    "a": "Rohankumar",
-   "b": "VN Dama"
+   "b": "VN Dama",
+   "winner": "b",
+   "result": "11-15, 9-15"
   },
   {
    "id": "MS20",
@@ -3920,6 +3922,6 @@
    "b": "Winner SF Group 2"
   }
  ],
- "updated": "2026-12-06T08:16:46.017Z",
+ "updated": "2026-12-06T08:17:26.381Z",
  "festDates": "23 Nov – 12 Dec 2026"
 }
