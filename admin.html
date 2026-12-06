@@ -285,7 +285,7 @@ function bfBar(rows){
     ${any?`<button class="btn small" id="bfClear" type="button">Clear filters</button>`:""}</div>`;
 }
 let tab = "winners", fixSport = "tt", teamSport = "cricket", filterText = "", winSport = null, winView = null;
-let nameSport = "cricketFixtures", nameFilter = "", nameMsg = null;   // Players & teams tab: sport, search text, note shown after a rename
+let nameSport = "cricketFixtures", nameFilter = "", nameMsg = null, nameEv = "", nameGrp = "";   // Players & teams tab: sport, search text, note shown after a rename
 let justSaved = {};   // sport list -> {user, pass} shown once after the admin sets a sport login
 
 /* ---------- who can do what ----------
@@ -718,8 +718,20 @@ function viewTeams(){
   const S = sportOf(nameSport); teamSport = S.teamTab;
   const sel = sports.length>1 ? `<select id="nameSport" class="btn" aria-label="Sport">${sports.map(s=>`<option value="${s.list}" ${s.list===nameSport?"selected":""}>${s.name}</option>`).join("")}</select>` : `<b>${esc(S.name)}</b>`;
   const names = collectNames(nameSport), f = nameFilter.trim().toLowerCase();
-  const shown = f ? names.filter(x => x.name.toLowerCase().includes(f) || x.where.toLowerCase().includes(f)) : names;
-  const meta = x => [x.where, x.matches ? `${x.matches} ${x.matches===1?"match":"matches"}` : ""].filter(Boolean).join(" · ");
+  // Badminton: which event and group each name plays in, for the Event / Group filters.
+  const bdm = nameSport==="badminton", gOf = new Map();
+  if(bdm) (D.badminton||[]).forEach(r => { if(!r.group) return; [r.a,r.b].forEach(n => { if(!n || Fest.isTBD(n)) return; const k = nkey(n); if(!gOf.has(k)) gOf.set(k, new Set()); gOf.get(k).add(`${r.event}|${r.group}`); }); });
+  const tags = x => [...(gOf.get(x.key)||[])];
+  let shown = f ? names.filter(x => x.name.toLowerCase().includes(f) || x.where.toLowerCase().includes(f)) : names;
+  if(bdm && nameEv) shown = shown.filter(x => tags(x).some(t => t.startsWith(nameEv+"|")) || x.where.includes(TT_EVENTS[nameEv]||"\u0000"));
+  if(bdm && nameGrp) shown = shown.filter(x => tags(x).includes(nameGrp));
+  const allTags = [...new Set([...gOf.values()].flatMap(v=>[...v]))].filter(t => !nameEv || t.startsWith(nameEv+"|"))
+    .sort((a,b)=>{ const [ea,ga]=a.split("|"), [eb,gb]=b.split("|"); return ea.localeCompare(eb) || bGroupOrder(ga)-bGroupOrder(gb) || ga.localeCompare(gb,undefined,{numeric:true}); });
+  const bfil = !bdm ? "" : `<select class="btn" id="nameEv" aria-label="Event"><option value="">Event: all</option>${["MS","WS","MD","WD"].filter(e=>(D.badminton||[]).some(r=>r.event===e)).map(e=>`<option value="${e}" ${e===nameEv?"selected":""}>${esc(TT_EVENTS[e])}</option>`).join("")}</select>
+    <select class="btn" id="nameGrp" aria-label="Group"><option value="">Group: all</option>${allTags.map(t=>{ const [e,g]=t.split("|"); return `<option value="${esc(t)}" ${t===nameGrp?"selected":""}>${nameEv?"":esc(e)+" · "}${esc(bGroupName(g))}</option>`; }).join("")}</select>
+    ${nameEv||nameGrp?`<button class="btn small" id="nameClear" type="button">Clear</button>`:""}`;
+  const grpText = x => { const lg = tags(x).filter(t=>!/^sf|^\d/i.test(t.split("|")[1])); return lg.map(t=>{ const [e,g]=t.split("|"); return (nameEv?"":e+" ")+bGroupName(g); }).join(", "); };
+  const meta = x => [x.where, bdm ? grpText(x) : "", x.matches ? `${x.matches} ${x.matches===1?"match":"matches"}` : ""].filter(Boolean).join(" · ");
   /* Two people with the same name share one box, so say so: Save changes both, the list below changes one. */
   const twice = x => x.listed > 1 ? `<small class="nmsg warn">Listed ${x.listed===2?"twice":x.listed+" times"}. Save changes ${x.listed===2?"both":"all of them"}; to change just one, edit the list below.</small>` : "";
   const cards = shown.map(x => `<div class="nrow"><div class="nline"><input class="nin" value="${esc(x.name)}" data-orig="${esc(x.name)}" aria-label="Name: ${esc(x.name)}" autocomplete="off" spellcheck="false"><button class="btn small primary" type="button" data-rename="${esc(x.key)}" disabled>Save</button></div>${
@@ -748,7 +760,7 @@ function viewTeams(){
     <section class="block">
       <h3>Edit names</h3>
       <p class="muted" style="margin:0">Fix a name and tap <b>Save</b>. It changes in ${scope} for ${esc(S.name)} at once. Nothing goes live until you publish.</p>
-      <div class="row"><input id="nameFilter" class="btn" style="font-weight:400;flex:1 1 220px;max-width:360px" placeholder="Find a name or team" value="${esc(nameFilter)}" aria-label="Find a name or team"><span class="muted">${f?`${shown.length} of ${names.length}`:names.length} ${names.length===1?"name":"names"}</span></div>
+      <div class="row"><input id="nameFilter" class="btn" style="font-weight:400;flex:1 1 220px;max-width:360px" placeholder="Find a name or team" value="${esc(nameFilter)}" aria-label="Find a name or team">${bfil}<span class="muted">${f||nameEv||nameGrp?`${shown.length} of ${names.length}`:names.length} ${names.length===1?"name":"names"}</span></div>
       ${cards ? `<div class="names">${cards}</div>` : `<p class="note" style="margin:0">${empty}</p>`}
     </section>
     <section class="block">${roster}</section>
@@ -917,6 +929,7 @@ document.addEventListener("click", async e => {
     render(); return;
   }
   if(t.dataset.wv){ winView = t.dataset.wv; render(); return; }
+  if(t.id==="nameClear"){ nameEv = nameGrp = ""; render(); return; }
   if(t.dataset.stev){ stEvent = t.dataset.stev; render(); return; }
   if(t.id==="bfClear"){ BF = {q:"", event:"", stage:"", group:"", round:""}; render(); return; }
   if(t.dataset.copy){ const label = t.textContent; try{ await navigator.clipboard.writeText(t.dataset.copy); t.textContent="Copied"; }catch(_){ t.textContent="Copy failed"; } setTimeout(()=>t.textContent=label,1500); return; }
@@ -984,7 +997,9 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("change", e => {
   if(e.target.id==="fixSport"){ fixSport = e.target.value; filterText=""; render(); }
-  if(e.target.id==="nameSport"){ nameSport = e.target.value; nameFilter = ""; nameMsg = null; render(); }
+  if(e.target.id==="nameSport"){ nameSport = e.target.value; nameFilter = ""; nameEv = nameGrp = ""; nameMsg = null; render(); }
+  if(e.target.id==="nameEv"){ nameEv = e.target.value; nameGrp = ""; render(); }
+  if(e.target.id==="nameGrp"){ nameGrp = e.target.value; render(); }
   if(e.target.id==="winSport"){ winSport = e.target.value; winView = null; render(); }
   if(e.target.dataset.game!==undefined){
     // When a side has won 2 games, set it as the winner.
