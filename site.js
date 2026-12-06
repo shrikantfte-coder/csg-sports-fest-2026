@@ -15,6 +15,13 @@ const VOLLEY_MAP = "https://maps.app.goo.gl/tTLeYtSKwnfJVtUPA";
 const BADMINTON_VENUE = "Eagles Sports Arena";
 const BADMINTON_MAP = "https://share.google/eJTKSAFJtYS2CLWsr";
 const BADMINTON_DATE = "2026-12-06";   // shown until badminton fixtures (which carry their own dates) are added
+const grpName = g => { g = String(g||"").trim(); return !g ? "" : /^sf\s*/i.test(g) ? `SF Group ${g.replace(/^sf\s*/i,"")}` : /^\d+$/.test(g) ? `Round 2 Group ${g}` : `Group ${g}`; };
+const grpOrder = g => /^sf/i.test(g) ? 2 : /^\d+$/.test(g) ? 1 : 0;
+const PLACE = {"winner":1, "runner-up":2, "3rd place":3};
+// How many places of a group go through: the lowest place that a later match refers to ("Runner-up Group B" -> 2).
+const placesGoing = (ev, g) => Math.max(0, ...D.badminton.filter(r=>r.event===ev).flatMap(r=>[r.a,r.b]).map(n=>{ const m = /^(winner|runner-up|3rd place)\s+(sf\s+)?group\s+(\S+)$/i.exec(String(n||"").trim()); return m && Fest.norm((m[2]?"SF ":"")+m[3])===Fest.norm(g) ? PLACE[m[1].toLowerCase()] : 0; }));
+// "Shakti (Suchitra V & Aishwaryalaxmi Kambalimath)" -> the two players in the pair
+const pairMembers = s => { const m = /\(([^()]+)\)\s*$/.exec(String(s||"")); return m ? m[1].split(/\s*(?:&|\band\b|\/)\s*/i).map(x=>x.trim()).filter(Boolean) : []; };
 const LOGOS = {cricket:{"Tech Tigers":"tech-tigers","Thunder Strikers":"thunder-strikers","Royal Challengers":"royal-challengers","Avengers":"avengers","Royal Riders":"royal-riders","Rising Learners":"rising-learners"}};
 const TT_EVENTS = {MS:"Men's Singles", WS:"Women's Singles", MD:"Men's Doubles", WD:"Women's Doubles"};
 const CARROM_ROUNDS = {R1:"Round 1", R2:"Round 2", R3:"Round 3", RR:"Round Robin", FINAL:"Final"};
@@ -49,7 +56,12 @@ function buildMatches(){
   L.carrom.forEach(r => push(r, {sport:"carrom", time:r.time, id:r.id, tag:r.round, label:CARROM_ROUNDS[r.round]||r.round}));
   L.chess.forEach(r => push(r, {sport:"chess", time:slotStart(r.slot), slot:r.slot, id:r.no?`#${r.no}`:"", tag:r.group?`Grp ${r.group}`:(r.round||""), group:r.group, round:r.round, board:r.board,
     label: r.group ? `Group ${r.group} · ${r.round} · Board ${r.board}` : (r.b ? `${r.round||"Knock-out"}${r.board?` · Board ${r.board}`:""}` : "Tie-breaks")}));
-  L.badminton.forEach(r => { const stage = r.stage || "League"; push(r, {sport:"badminton", time:r.time, id:r.id, tag:r.event, stage, label:(TT_EVENTS[r.event]||r.event)+(stage!=="League"?` · ${stage}`:"")}); });
+  L.badminton.forEach(r => {
+    const stage = r.stage || "League", where = /final/i.test(stage) && !r.group ? stage : grpName(r.group) || (stage!=="League" ? stage : "");
+    push(r, {sport:"badminton", time:r.time, id:r.id, tag:r.event, stage, group:r.group, court:r.court,
+      detail:[where, r.round, r.court?`Court ${r.court}`:""].filter(Boolean).join(" · "),
+      label:[TT_EVENTS[r.event]||r.event, where, r.court?`Court ${r.court}`:""].filter(Boolean).join(" · ")});
+  });
   [["cricket","cricketFixtures"],["volleyball","volleyballFixtures"]].forEach(([k,f]) => L[f].forEach(r => push(r, {sport:k, time:r.time, id:r.id, tag:r.stage, stage:r.stage, label:r.stage})));
   MATCHES.sort(byTime);
 }
@@ -75,7 +87,7 @@ function matchRow(m, q, opts={}){
   const vs = m.b ? `${sideHTML(m,"a",q)}<i>vs</i>${sideHTML(m,"b",q)}${decided(m)&&m.winner==="draw"?' <b class="dtag">Draw</b>':""}` : `<span class="tbd">${esc(m.a)}</span>`;
   const tag = opts.withSport ? sp.name : m.tag;
   const stage = (m.sport==="tt"||m.sport==="badminton") && m.stage && m.stage!=="League" ? ` · ${esc(m.stage)}` : "";
-  const sub = opts.withSport ? `${esc(m.label||"")}${m.id?" · "+esc(m.id):""}` : `${esc(m.id)}${stage}${m.board?(/^\d/.test(m.board)?` · Board ${esc(m.board)}`:` · ${esc(m.board)}`):""}`;
+  const sub = opts.withSport ? `${esc(m.label||"")}${m.id?" · "+esc(m.id):""}` : `${esc(m.id)}${m.detail!=null?(m.detail?" · "+esc(m.detail):""):stage}${m.board?(/^\d/.test(m.board)?` · Board ${esc(m.board)}`:` · ${esc(m.board)}`):""}`;
   let out = "";
   if(opts.person && !opts.asRef && decided(m)){
     const s = sideOf(opts.person, m);
@@ -207,19 +219,41 @@ function viewVolley(){
   ${qrBlock("volleyball","Volleyball")}`;
 }
 function viewBadminton(){
-  const ev = filter.badminton || "all";
   const all = MATCHES.filter(m=>m.sport==="badminton");
+  const evs = ["MS","WS","MD","WD"].filter(k=>all.some(m=>m.tag===k));
+  const ev = evs.includes(filter.badminton) ? filter.badminton : "all";
   const list = all.filter(m=>ev==="all"||m.tag===ev);
-  const chips = ["all","MS","WS","MD","WD"].map(k=>`<button class="chip" data-f="badminton" data-v="${k}" aria-pressed="${ev===k}">${k==="all"?"All events":TT_EVENTS[k]}</button>`).join("");
+  const chips = ["all",...evs].map(k=>`<button class="chip" data-f="badminton" data-v="${k}" aria-pressed="${ev===k}">${k==="all"?"All events":TT_EVENTS[k]}</button>`).join("");
   const players = {};
   D.badminton.forEach(r => [r.a,r.b].forEach(p => { if(p && !isTBD(p)) (players[r.event] ||= new Set()).add(p); }));
-  const teams = ["MS","WS","MD","WD"].filter(k=>players[k]).map(k=>`<div class="team"><h4>${TT_EVENTS[k]}<small>${players[k].size} ${k.endsWith("D")?"pairs":"players"}</small></h4><ul>${[...players[k]].sort((a,b)=>a.localeCompare(b)).map(p=>`<li>${esc(p)}</li>`).join("")}</ul></div>`).join("");
+  const teams = evs.filter(k=>players[k] && (ev==="all"||ev===k)).map(k=>`<div class="team"><h4>${TT_EVENTS[k]}<small>${players[k].size} ${k.endsWith("D")?"pairs":"players"}</small></h4><ul>${[...players[k]].sort((a,b)=>a.localeCompare(b)).map(p=>`<li>${esc(p)}</li>`).join("")}</ul></div>`).join("");
+  // One table per group: league groups (top 3 go through) and semi-final groups (winner plays the final).
+  const tables = evs.filter(k=>ev==="all"||ev===k).flatMap(k => {
+    const ms = all.filter(m=>m.tag===k && m.group);
+    const gs = [...new Set(ms.map(m=>m.group))].sort((x,y)=>grpOrder(x)-grpOrder(y) || x.localeCompare(y,undefined,{numeric:true}));
+    return gs.map(g => {
+      const gm = ms.filter(m=>m.group===g), final = /^sf/i.test(g);
+      const names = [...new Set(gm.flatMap(m=>[m.A,m.B]).filter(n=>n&&!isTBD(n)))];
+      const t = Fest.rank(gm, names, Fest.POINTS.badminton);
+      const go = placesGoing(k,g) || 1;
+      const goes = final ? "Winner plays the final" : go===1 ? "Winner goes through" : `Top ${go} go through`;
+      const top = t.rows.slice(0,go).every(r=>r.firm) ? go : 0;
+      const open = gm.filter(m=>isTBD(m.A)||isTBD(m.B));
+      const note = !t.rows.length ? `<div class="plays">${esc(open.length?`Players fill in once the league groups finish`:"")}</div>`
+        : t.complete && !top ? `<div class="plays">Players are level on wins. The organisers will confirm the places.</div>`
+        : `<div class="plays">${gm.filter(decided).length} of ${gm.length} played${top?` · Highlighted ${k.endsWith("D")?"pairs":"players"} go through`:""}</div>`;
+      return `<div class="team"><h4>${TT_EVENTS[k]} · ${esc(grpName(g))}<small>${goes}</small></h4>${t.rows.length?standings(t.rows,{cols:["p","w","l"], top, label:k.endsWith("D")?"Pair":"Player", show:s=>s}):""}${note}</div>`;
+    });
+  }).join("");
   const body = all.length
-    ? `<section class="sec"><div class="sec-h"><h3>Fixtures</h3><span>${all.length} matches</span></div><div class="chips">${chips}</div>${dayBlocks(list)}</section>${teams?`<section class="sec"><div class="sec-h"><h3>Players &amp; pairs</h3></div><div class="grid">${teams}</div></section>`:""}`
+    ? `<section class="sec"><div class="sec-h"><h3>Fixtures</h3><span>In order of play · “Winner Group A” and similar fill in by themselves</span></div><div class="chips">${chips}</div>${dayBlocks(list)}</section>
+       ${tables?`<section class="sec"><div class="sec-h"><h3>Groups &amp; standings</h3><span>Win = 1 point. If two are level, the winner of their match goes higher.</span></div><div class="grid">${tables}</div></section>`:""}
+       ${teams?`<section class="sec"><div class="sec-h"><h3>Players &amp; pairs</h3></div><div class="grid">${teams}</div></section>`:""}`
     : `<div class="soon"><h3>Fixtures coming soon</h3><p>Match times and players will be posted here once they are ready.</p></div>`;
   return `
   <div class="hero"><div class="eyebrow">Singles &amp; doubles${all.length?` · ${all.length} matches`:""}</div><h2>Badminton</h2>${champs("badminton")}
-    <div class="facts">${fact("Venue",`${BADMINTON_VENUE}<br>${mapLink(BADMINTON_MAP)}`)}${fact("Date",all.length?dateRange("badminton"):fmtDay(BADMINTON_DATE))}${fact("Events","Men's &amp; Women's Singles and Doubles")}</div></div>
+    <div class="facts">${fact("Venue",`${BADMINTON_VENUE}<br>${mapLink(BADMINTON_MAP)}`)}${fact("Date",all.length?dateRange("badminton"):fmtDay(BADMINTON_DATE))}${fact("Time","20 min matches · Lunch 1:00 – 1:40 PM")}${fact("Events","Men's &amp; Women's Singles and Doubles")}</div>
+    ${all.length?`<div class="note">Women: league groups, then semi-final groups of 3 (top 3 of each league group go through), then the final. Men's singles: 9 league groups of 4 (top 2 go through), 6 Round 2 groups of 3, 2 semi-final groups of 3, then the final. Report to your court 10 minutes before your time.</div>`:""}</div>
   ${body}
   ${qrBlock("badminton","Badminton")}`;
 }
@@ -266,7 +300,11 @@ function buildPeople(){
   });
   D.badminton.forEach(r=>{
     const ev = TT_EVENTS[r.event]||r.event, dbl = String(r.event).endsWith("D");
-    [r.a,r.b].forEach(n=>add(n,{sport:"badminton",text:`Badminton · ${ev}${dbl?" (team)":""}`}));
+    [r.a,r.b].forEach(n=>{
+      const p = add(n,{sport:"badminton",text:`Badminton · ${ev}${dbl?" (pair)":""}`});
+      // Doubles pairs: each player in "Pair (A & B)" also finds the pair's matches.
+      if(p && dbl) pairMembers(n).forEach(x=>member(add(x,{sport:"badminton",text:`Badminton · ${ev} · ${n.replace(/\s*\(.*$/,"")}`}),"badminton",n));
+    });
   });
   D.carromTeams.forEach(t=>add(t.name,{sport:"carrom",text:`Carrom · Team ${pad(t.no)}`}));
   Object.entries(D.chessGroups).forEach(([g,ps])=>ps.forEach(n=>add(n,{sport:"chess",text:`Chess · Group ${g}`})));

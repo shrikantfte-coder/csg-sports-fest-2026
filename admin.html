@@ -194,7 +194,7 @@ details summary{cursor:pointer}
 
 <div id="print"></div>
 
-<script src="core.js?v=3"></script>
+<script src="core.js?v=4"></script>
 <script>
 const OWNER = "shrikantfte-coder", REPO = "csg-sports-fest-2026", BRANCH = "main", DATA = "data.json", CONFIG = "admin-config.json";
 const SITE = "https://shrikantfte-coder.github.io/csg-sports-fest-2026/";
@@ -224,7 +224,7 @@ const FIX = {
   carrom:{cols:[["id","Match","s"],["date","Date","date"],["time","Time","t"],["round","Round",["R1","R2","R3","RR","FINAL"]],["a","Team 1","l"],["b","Team 2","l"],["winner","Winner","win"],["result","Score / note","l"]]},
   chess:{cols:[["no","#","s"],["date","Date","date"],["slot","Slot","t"],["group","Group","s"],["round","Round","s"],["board","Board","s"],["a","Player 1","l"],["b","Player 2","l"],["winner","Winner","win"],["result","Score / note","l"]]},
   cricketFixtures:{cols:[["id","Match","s"],["date","Date","date"],["time","Time","t"],["stage","Stage","s"],["a","Team 1","l"],["b","Team 2","l"],["winner","Winner","win"],["result","Score / note","l"]]},
-  badminton:{cols:[["id","Match","s"],["date","Date","date"],["time","Time","t"],["event","Event",["MS","WS","MD","WD"]],["stage","Stage",["League","Quarter-final","Semi-final","Final"]],["a","Player / pair 1","l"],["b","Player / pair 2","l"],["winner","Winner","win"],["result","Score / note","l"]]},
+  badminton:{cols:[["id","Match","s"],["date","Date","date"],["time","Time","t"],["court","Court","s"],["event","Event",["MS","WS","MD","WD"]],["stage","Stage",["League","Round 2","SF Group","Quarter-final","Semi-final","Final"]],["group","Group","s"],["round","Round","s"],["a","Player / pair 1","l"],["b","Player / pair 2","l"],["winner","Winner","win"],["result","Score / note","l"]]},
   volleyballFixtures:{cols:[["id","Match","s"],["date","Date","date"],["time","Time","t"],["stage","Stage","s"],["a","Team 1","l"],["b","Team 2","l"],["winner","Winner","win"],["result","Score / note","l"]]},
 };
 const $ = s => document.querySelector(s);
@@ -486,6 +486,7 @@ function viewWinners(){
     winView = dates.includes(todayISO) ? todayISO : pending.length ? "pending" : (dates.find(d=>d>todayISO) || "all");
   }
   const shown = winView==="pending" ? pending : winView==="all" ? rows : rows.filter(r=>r.date===winView);
+  if(winSport==="badminton") shown.sort((x,y)=>(x.date||"").localeCompare(y.date||"") || toMin(x.time)-toMin(y.time) || (+x.court||0)-(+y.court||0));
   const sel = sports.length>1 ? `<label class="muted" for="winSport">Sport</label><select id="winSport" class="btn">${sports.map(s=>{ const n = real(s.list).filter(needs).length; return `<option value="${s.list}" ${s.list===winSport?"selected":""}>${s.name}${n?` (${n} waiting)`:""}</option>`; }).join("")}</select>` : `<span class="muted">${esc(sports[0].name)}</span>`;
   const chips = [`<button class="chip" data-wv="pending" aria-pressed="${winView==="pending"}">Needs result<small>${pending.length}</small></button>`,
     ...dates.map(d=>`<button class="chip" data-wv="${d}" aria-pressed="${winView===d}">${d===todayISO?"Today":fmtDay(d)}</button>`),
@@ -502,13 +503,16 @@ function winCard(list, r){
   const S = sportOf(list);
   const id = list==="chess" ? (r.no?`#${r.no}`:"") : (r.id||"");
   const time = r.start || r.time || r.slot || "";
-  const stage = list==="tt"||list==="badminton" ? `${r.event}${r.stage&&r.stage!=="League"?" "+r.stage:""}` : list==="chess" ? (r.group?`Group ${r.group} · ${r.round}`:r.round) : list==="carrom" ? r.round : r.stage;
+  const stage = list==="badminton" ? [r.event, r.group ? (/^sf/i.test(r.group)?`SF Group ${r.group.replace(/^sf\s*/i,"")}`:/^\d+$/.test(r.group)?`Round 2 Group ${r.group}`:`Group ${r.group}`) : r.stage, r.round, r.court?`Court ${r.court}`:""].filter(Boolean).join(" · ")
+    : list==="tt" ? `${r.event}${r.stage&&r.stage!=="League"?" "+r.stage:""}` : list==="chess" ? (r.group?`Group ${r.group} · ${r.round}`:r.round) : list==="carrom" ? r.round : r.stage;
   const meta = [id, fmtDay(r.date), time, stage].filter(Boolean).map(esc).join(" · ");
   const waiting = [r.A, r.B].filter(Fest.isTBD);
   const blocked = waiting.length > 0, done = Fest.hasWinner(r) && !blocked;
   const btn = side => { const on = r.winner===side; return `<button class="pick${on?" on":""}" type="button" data-win="${side}" data-i="${r.idx}" aria-pressed="${on}" ${blocked?"disabled":""}><span>${esc(side==="a"?r.A:r.B)}</span>${on?"<small>Winner</small>":""}</button>`; };
   const draw = S.draw ? `<button class="pick draw${r.winner==="draw"?" on":""}" type="button" data-win="draw" data-i="${r.idx}" aria-pressed="${r.winner==="draw"}" ${blocked?"disabled":""}>${S.draw}</button>` : "";
-  const hint = !blocked ? "" : waiting.some(w=>/round\s*robin/i.test(w))
+  const hint = !blocked ? "" : waiting.some(w=>/\bgroup\s+\S+$/i.test(w) && !/^\d|in group/i.test(w))
+    ? `<p class="hint">Fills in when every match in that group has a winner. If players are level on wins, the winner of their match goes higher. If three are level, or a match was not played, type the name under Fixtures.</p>`
+    : waiting.some(w=>/round\s*robin/i.test(w))
     ? `<p class="hint">Fills in when every round robin match has a winner. If teams are level on points, type the two names under Fixtures.</p>`
     : `<p class="hint">Waiting for ${esc(waiting.join(" and "))}. Set that result first.</p>`;
   return `<div class="wcard${done?" done":""}"><div class="wmeta">${meta}${done?'<span class="saved">✓ Winner set</span>':""}</div>
@@ -542,7 +546,7 @@ function viewFixtures(){
     <div class="row"><h2>Fixtures</h2></div>
     ${isAdmin()?`<div class="field" style="max-width:360px"><label for="festDatesInput">Fest dates shown at the top of the site</label><input id="festDatesInput" value="${esc(D.festDates||"")}" placeholder="23 Nov – 12 Dec 2026"></div>`:""}
     <div class="row">${sel}<input id="filter" class="btn" style="font-weight:400;min-width:200px" placeholder="Filter rows, e.g. a name or date" value="${esc(filterText)}" aria-label="Filter rows"><span class="muted">${rows.length} ${rows.length===1?"match":"matches"}</span><span class="grow"></span><button class="btn primary" id="addRow">+ Add match</button></div>
-    <p class="note" style="margin:0">Change dates, times and names here, or add new matches such as knock-outs. To point a match at an earlier result, type <b>Winner of M01</b> (use that match's number) and it fills in by itself. Winners are easier to set in <b>Update winners</b>.</p>
+    <p class="note" style="margin:0">Change dates, times and names here, or add new matches such as knock-outs. To point a match at an earlier result, type <b>Winner of M01</b> (use that match's number) and it fills in by itself. Badminton also understands <b>Winner Group A</b>, <b>Runner-up Group B</b>, <b>3rd Place Group A</b>, <b>Winner Group 1</b> (Round 2) and <b>Winner SF Group 1</b>, within the same event. Winners are easier to set in <b>Update winners</b>.</p>
     <div class="tbl"><table><thead><tr>${S.cols.map(c=>`<th>${c[1]}</th>`).join("")}<th></th></tr></thead><tbody>${body || `<tr><td colspan="${S.cols.length+1}" class="muted" style="padding:16px">No matches yet. Use “Add match” to create the first one.</td></tr>`}</tbody></table></div>
   </div>`;
 }
