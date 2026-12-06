@@ -2432,7 +2432,8 @@
    "group": "G",
    "round": "Rd 2",
    "a": "Rakesh G M",
-   "b": "Sreekrishna KH"
+   "b": "Sreekrishna KH",
+   "result": "No show by both"
   },
   {
    "id": "MS34",
@@ -3931,6 +3932,6 @@
    "b": "Winner SF Group 2"
   }
  ],
- "updated": "2026-12-06T08:20:19.701Z",
+ "updated": "2026-12-06T08:28:23.091Z",
  "festDates": "23 Nov – 12 Dec 2026"
 }
